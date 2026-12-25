@@ -54,8 +54,9 @@ const tests = {
     assert.equal(await g.page.evaluate(() => arm.mode), 'fail'); await g.shot('5-bump'); await g.lift();
     await g.send('touchStart', [[300, 400]]); await g.page.waitForTimeout(900);
     assert.equal(await g.page.evaluate(() => arm.mode), 'extend');
+    await g.send('touchMove', [[330, 420]]); await g.page.waitForTimeout(200);                 // playing, so a palm may not take over
     const before = await g.page.evaluate(() => hand().x);
-    await g.send('touchStart', [[300, 400], [900, 700]]); await g.page.waitForTimeout(200);
+    await g.send('touchStart', [[330, 420], [900, 700]]); await g.page.waitForTimeout(200);
     assert.ok(Math.abs(await g.page.evaluate(() => hand().x) - before) < 5);
     await g.lift(); return g;
   },

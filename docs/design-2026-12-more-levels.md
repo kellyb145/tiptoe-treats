@@ -27,4 +27,10 @@ walls instead of sticking, and pulls back when the finger goes back over it.
 **Smoothness.** Still things are drawn once and reused; nothing runs while the menu is open; the
 picture is drawn at the screen's own sharpness and steps down by itself on a slow device.
 
+**After review** (a fresh code reviewer, and Gemini on the look and the levels, 2026-12-24)
+- Taken: resting thumb, bump while feeding on slow devices, finger that never lifts, bottom edge, sharpness step-down,
+  food in any order, food swap, whole-trip hint, green ring, clearer dark levels, castle colours, scenery moved off
+  treats, Adventure 20 and 28 redesigned (too close to 17 and 24).
+- Not taken: Adventure 15, 19 and 24 stay easier on purpose, as rests; the emoji on the level buttons stay.
+
 **Undo.** All on the branch `more-levels-smoother`; `main` is the live game, untouched.

@@ -63,8 +63,8 @@ function hasty(k, i, how){
   for (let n = 0; n < N; n++){
     start(k, i); pass(.4 + n * .45);
     for (let j = 0; j < 8 && !win; j++){
-      const tr = G.treats.find(o => !o.got), f = G.friends.find(o => o.n < o.wants.length);
-      const spots = tr ? [treatCenterOf(tr)] : f ? [G.things.find(o => o.t === f.wants[f.n]), feedSpot(f)] : [];
+      const tr = G.treats.find(o => !o.got), f = G.friends.find(o => wishes(o).length);
+      const spots = tr ? [treatCenterOf(tr)] : f ? [G.things.find(o => o.t === wishes(f)[0]), feedSpot(f)] : [];
       if (!spots.length) break;
       const b = goalsLeft();
       if (how === 'tap'){ touch('pointerdown', spots[0].x, spots[0].y); pass(.7); if (spots[1]){ touch('pointermove', spots[1].x, spots[1].y); pass(.7); } }

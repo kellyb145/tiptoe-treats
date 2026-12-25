@@ -33,72 +33,57 @@ work (DeepThought, scanners, etc.) and does not need to be reviewed in those ses
   query and grep for a new string) — don't trust "it deployed."
 
 ## Code map (all inside `index.html`)
-- **`LEVELS[]`** (classic, currently 30) and **`MAZES[]`** (currently 20) — plain data
-  arrays near the top. A level = `{scene, emoji, treat{type,x,y,stand}, haz[], blockers[],
-  armMax?}`. `stand` ∈ table|shelf|basket|none. Mazes raise `armMax` (default 1600; mazes
-  3000–4000) for the longer reach.
-- **Hazards** (`haz[]` entries, each `{type,...}`):
-  - `dog` / `parent` — cycle safe→warn(?)→active(!) using per-level `safe`/`warn`/`active`
-    seconds and an optional `off` phase offset. `who`: dog=rusty|ruby, parent=mom|dad.
-  - `bug` — patrols `x1,y1 ↔ x2,y2` at `speed`; **always active** (no safe phase). Drawn as
-    a green **grasshopper** (`drawBug()`), but the internal type is still `'bug'` so patrol
-    and collision logic are untouched.
-  - `pot` / `cactus` — static, always-active awareness ring.
-- **Two-tier collision**: `hazBodies()` = body circles, **always touch-sensitive** (poking a
-  sleeping dog wakes him); `hazCircle()` = big awareness ring, hot only while `active`. Every
-  arm point is checked each frame (game pads: body +6, active ring +10, blockers +10).
-- **Avatars**: `drawKid()` dispatches on the global `avatar` ('boy' | 'girl'). `drawKidBoy`
-  (original) and `drawKidGirl` (blonde pigtails, pink dress, tiara) share `drawKidFace()`.
-  Menu picker (`#avPick`) persists the choice in localStorage key `tiptoe-avatar`.
-- **Progress**: localStorage key `tiptoe-v2` = `{c:{unlocked,stars}, m:{...}}` (v1 migrates).
-- Logical canvas 1000×700, floor y=615, kid x=145, shoulder (167,515). All art is
-  canvas-drawn; all audio is WebAudio-synthesized.
+- **Worlds**: `WORLDS` maps a key to a level list: `c` Classic 30, `m` Mazes 20, `a` Adventure 30, `f` Friends 10,
+  `s` Star Path 10. Progress for all of them is in localStorage `tiptoe-v2` = `{c:{unlocked,stars}, m:..., a:...}`
+  (v1 migrates, missing or damaged worlds start fresh). Only ever add levels at the end of a list.
+- **Level data**: old levels use `treat` + `blockers`; new ones use `treats[]` + `walls [x,y,w,h]` and may add
+  `gates` (`c`: `y`/`p`/`b` key colour, or `gem` = all gems), `things` (`key`, `gem`, `item`), `friends`
+  (`wants` list), `dark`, or `rows` (star path grid: `S` start, `*` star, `.` plain pad, space = none).
+- **Hazards** (`haz[]`): `dog` / `parent` cycle safe, warn, active; `bug` patrols and is always active (drawn as
+  grasshopper, crab, ghost or alien by scene); `pot` / `cactus` / `spike` never move; `pal` is a hungry animal that
+  blocks the way until it is fed `wants`.
+- **Two-tier collision**: `hazBodies()` always touch-sensitive (body +6), `hazCircle()` ring only while active (+10),
+  walls and closed gates +10 (`hitBlocker`). The floor is solid: before 2026-12 the arm could slide under everything.
+- **What happened stays**: opened doors, gems and fed pals survive a bump; only what is in the hand is dropped.
+  So no order of play can make a level unwinnable. Keep it that way.
+- **Arm**: finger positions go into `queue`; `feedArm` follows them at `ARM_SPEED`; `addTowards` glides along a wall
+  while the finger is within 60 px; `trimLoop` pulls the arm in when it comes back over itself.
+- **Fingers**: `downs` remembers every finger on the glass, `take()` decides who leads. A thumb that never moved gives way
+  to the finger that plays; a palm put down during a drag changes nothing. After a treat the same finger can go straight
+  on; after a bump it must first come back to the child (`armHome`, `rest`).
+- **Food**: friends take any food in their bubble in any order (`wishes`, `ate`). Food nobody wants is swapped on the way.
+- **Hint line** (`hintLine`): first level of each world and any level with `hint:true`; follows the real way round walls.
+- **Scenery steps aside**: `roomFor` moves the window, picture, sun or planets so they never sit behind a treat or key.
+- **Firefly helper**: after 3 tries without progress or 30 s, `findRoute()` (path levels) or `trailSolve()` (star path)
+  shows the next step. The tests use the same route finder, then play it with the real rules.
+- **Drawing**: `#bg` canvas holds everything still, painted once per level (`paintStill`); `#cv` holds the rest.
+  `sprite(id, ...)` paints once and reuses, so nothing inside its paint function may depend on `t`. `SC` is canvas
+  pixels per game unit (max 2); `watchSpeed` lowers it on a slow device. The loop only runs while a level is open.
+- Logical canvas 1000x700, floor y=615, kid x=145, shoulder (167,515). All art is canvas-drawn, all audio synthesized.
 
-## Level-design rules — DO NOT BREAK (impossible levels have shipped before)
-1. **Every bug/grasshopper patrol must leave a PERMANENT safe lane** the arm's resting path
-   can use. Never let a patrol sweep the full cross-section of a corridor the arm must lie
-   across — that makes the level mathematically impossible.
-2. **Corridors ≥ ~90px** for little fingers.
-3. **Guards must open in their safe phase** so a level never starts hot (the cycle starts at
-   phase 0 = safe, so this is automatic unless you fight it).
-4. **A treat's grab point must clear every guard BODY circle.** Bodies are always
-   touch-sensitive, so a treat sitting inside one is ungrabbable = impossible. Low-centre
-   treats (whale TC 45, ray 48, candy 26) placed next to a floor dog are the classic trap;
-   tall treats (rainbow 140, trex 80) clear the body. Keep the dog's body off the treat
-   centre while its **awareness ring** still overlaps the treat (that's the intended
-   "wait for the nap" gate).
-5. **Multi-guard timing**: if two guards' awareness rings both overlap the arm's reach at
-   once, staggered `off` offsets mean they're *never* both quiet → unwinnable. **Synchronize
-   them** (same safe/warn/active, drop `off`). A comfortable band is `safe 3.2 / warn .7 /
-   active 2.0`, which gives a clean "everyone looks away together" window.
-6. Target difficulty: **hard but solo-solvable** by a patient 5-year-old. Fails are
-   penalty-free, so "hard" is fine; "impossible" and "frustrating-tight" are not. When
-   tuning, adjust per-level `safe`/`warn`/`active` seconds and bug `speed`; don't
-   speculatively tweak — finish, then verify with the harness below.
+## Level-design rules: DO NOT BREAK (impossible levels have shipped before)
+1. **Every patrol must leave a PERMANENT safe lane** the resting arm can use.
+2. **Corridors at least ~90px** for little fingers.
+3. **Guards open in their safe phase** (automatic: the cycle starts at 0 = safe).
+4. **A treat's grab point must clear every guard BODY circle.** Low treats (candy 26, whale 45, ray 48) next to a
+   floor dog are the classic trap.
+5. **Two guards whose rings both reach the arm must be in step** (same safe/warn/active, no `off`).
+6. **A pal's ring must close its passage**: ring + 10 has to reach the wall + 10 on both sides (`sneaky` checks it).
+7. Show a new idea first in an easy level, put easier levels in between, and make the goal clear without words.
+8. Target: a 5-year-old needs a few tries, then solves it alone. Difficulty comes from working something out.
 
-## QA harness — validate EVERY new/changed level before pushing
-The game's functions are global (classic, non-module script), so a headless browser can
-drive the real game directly. Serve the folder (`python -m http.server`) and load it in
-Playwright; then, in `browser_evaluate`, run an in-page solver:
-
-- **Path**: BFS on a ~12px grid from `SHOULDER` to `treatCenter(L)`. Block: level `blockers`
-  padded **+16** (the thin centreline must clear the arm's +10 collision pad or it snags on
-  walls), parent/dog **body** circles from `hazBodies` padded +8 (use the *asleep* dog
-  footprint — that's when you grab), and static pot/cactus rings padded +12. **Do NOT block**
-  bugs or dog/parent **awareness rings** — those are timed; the sim handles them.
-- **Simulate**: `start(mode,i)`; set global `t = phase`; `resetArm(); arm.mode='extend'`;
-  each frame march a lead point along the path at ~800–1350 px/s, `addTowards(lead)`, then
-  `update(1/60)`. Win iff `win===true`; fail iff `arm.mode==='fail'`.
-- **Sweep ~48 phase offsets** per level (levels with moving/cycling hazards); require ≥1 win
-  = solvable, and read the win-count as a difficulty gauge (a healthy "hard but fair" band is
-  roughly 10–35 of 48). `0` = broken/impossible → fix. Also confirm path length ≤ `armMax`.
-- Finally, drive one **real pointer-event drag** on the canvas and assert `win` / `#winov`
-  to confirm the input wiring, not just the synthetic loop.
-
-Visual QA: screenshot the menu (picker + grids), the boy, the girl, and a grasshopper level.
+## Tests: run before every push
+- `node tests/solve.mjs [worlds]` (about 5 s) plays every level through the real pointer handlers and `update()` at
+  several speeds and orders, and fails if a level cannot be finished or a door or pal can be sneaked past. It also
+  prints how often a child who only taps, or drags straight at the treat, would win (0% = needs thought).
+- `node tests/feel.mjs` small hands: resting thumb, palm, slow frames, finger that never lifts, screen edge, food rules,
+  sharpness step-down.
+- `node tests/touch.mjs [folder]` real touch events at iPad size: old save, menu, bump, retry, win, star path.
+- `node tests/shots.mjs <folder> a1-30 f1-10 s1-10` overview pictures. Look at them.
+- `node tests/perf.mjs <file> [label]` frame times; run it alone. `THROTTLE=20` imitates a very slow device.
+- The browser tests use the installed Chrome and a Playwright copy; set `PLAYWRIGHT_DIR` if it moves.
 
 ## Working notes
 - Match the file's existing terse style (compact canvas helpers `rr`/`ell`/`line`, dense one
   hazard/level per line). Keep everything kid-gentle.
-- When Kelly asks for difficulty changes, tune the per-level seconds/speeds — then re-run the
-  harness across all touched levels (3×+ at different phases for anything with motion).
+- When Kelly asks for difficulty changes, tune the per-level seconds/speeds, then re-run `tests/solve.mjs`.
