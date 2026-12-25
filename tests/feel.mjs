@@ -33,8 +33,12 @@ const tests = {
       down(1, 200, 480); held = f; slide(1, [200, 480], [h.x - 40, h.y - 90], 500 + n * 10, fps); if (h.fed){ fed++; if (arm.mode === 'fail') bad++; } up(1); wait(.8);
     }
     check(fed > 150, 'only fed ' + fed); check(!bad, bad + ' of ' + fed + ' feeds also bumped');`,
+  'the right food is welcome from every side, the wrong food and the bare hand are not': `
+    for (const [what, ok] of [['fish', true], ['bone', false], [null, false]]) for (const from of [[500, 500], [440, 300], [600, 120]]){
+      start('a', 12); const cat = cur()[li].haz[0]; wait(.2); beginStretch(); held = G.things.find(o => o.t === what) || null; arm.pts.push({ x: from[0], y: from[1] }); arm.pts.push({ x: 529, y: 432 }); collide();
+      check((arm.mode === 'fail') === !ok, (what || 'bare hand') + ' ' + arm.mode); arm.mode = 'idle'; }`,
   'after one treat is home the finger can go straight on to the next': `
-    start('a', 5); wait(.3); const [a] = G.treats.map(treatCenterOf); down(1, 200, 480); slide(1, [200, 480], [a.x, a.y]); wait(1.2); check(G.treats.some(o => o.got), 'first treat not home');
+    room({ treats: [tr('donut', 430, 250, 'shelf'), tr('cookie', 850, 452, 'table')], armMax: 4200 }); start('t', 0); wait(.3); const [a] = G.treats.map(treatCenterOf); down(1, 200, 480); slide(1, [200, 480], [a.x, a.y]); wait(1.2); check(G.treats.some(o => o.got), 'first treat not home');
     slide(1, [a.x, a.y], [a.x - 90, a.y + 40], 300); check(arm.mode === 'extend', 'arm is ' + arm.mode);`,
   'after a bump the arm waits until the finger comes back to the child': `
     start('a', 2); wait(.3); down(1, 200, 480); slide(1, [200, 480], [573, 210]); wait(1.2); check(arm.mode === 'idle', 'no bump');

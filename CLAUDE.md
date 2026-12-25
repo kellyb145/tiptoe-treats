@@ -71,11 +71,22 @@ work (DeepThought, scanners, etc.) and does not need to be reviewed in those ses
 6. **A pal's ring must close its passage**: ring + 10 has to reach the wall + 10 on both sides (`sneaky` checks it).
 7. Show a new idea first in an easy level, put easier levels in between, and make the goal clear without words.
 8. Target: a 5-year-old needs a few tries, then solves it alone. Difficulty comes from working something out.
+   Adventure 1 to 3 teach. From level 4 a pretend child needs 2 or 3 tries on average, rising inside each place; the
+   last level of a place is its hardest and the next one is easier. Friends and Star Path have the same shape.
+9. **Wrong food (a decoy) never lies on the way to something needed**, or the hand picks it up by accident.
+10. **A short patrol is harder than a long one** (the bug is always in the way). To ease a level, lengthen the patrol or
+   slow it down before you take it out. Keep it clear of wish bubbles and of the spot where a treat is grabbed.
 
 ## Tests: run before every push
 - `node tests/solve.mjs [worlds]` (about 5 s) plays every level through the real pointer handlers and `update()` at
   several speeds and orders, and fails if a level cannot be finished or a door or pal can be sneaked past. It also
   prints how often a child who only taps, or drags straight at the treat, would win (0% = needs thought).
+- `node tests/lanes.mjs [worlds]` (5 s) measures the tightest spot of the best safe way past every wall and patrol, and
+  fails under 72 (rule 1 and 2). Run it after moving any bug: a patrol can narrow a lane that the walls leave wide.
+- `node tests/child.mjs [levels] [children]` (about a minute) lets a pretend young child play: slow to react, shaky, cuts
+  corners, impatient, tries the obvious wrong idea first. Prints the tries per level and fails when the shape is lost.
+  **Its numbers are guesses** (listed at the top of `tests/child.js`): good for comparing levels, no proof of how hard a
+  level feels. When a real child plays, trust the child and correct the guesses.
 - `node tests/feel.mjs` small hands: resting thumb, palm, slow frames, finger that never lifts, screen edge, food rules,
   sharpness step-down.
 - `node tests/touch.mjs [folder]` real touch events at iPad size: old save, menu, bump, retry, win, star path.
@@ -86,4 +97,4 @@ work (DeepThought, scanners, etc.) and does not need to be reviewed in those ses
 ## Working notes
 - Match the file's existing terse style (compact canvas helpers `rr`/`ell`/`line`, dense one
   hazard/level per line). Keep everything kid-gentle.
-- When Kelly asks for difficulty changes, tune the per-level seconds/speeds, then re-run `tests/solve.mjs`.
+- When Kelly asks for difficulty changes, tune the per-level seconds/speeds, then re-run `tests/solve.mjs`, `tests/lanes.mjs` and `tests/child.mjs`.

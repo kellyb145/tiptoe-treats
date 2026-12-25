@@ -5,8 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { loadGame } from './harness.mjs';
-/* Adventure 18: only the pink door hides a treat; the other two are empty rooms on purpose, so those two doors are not needed. */
-const MEANT = { a18: 'door-y,door-b' };
+/* Adventure 18: the blue door leads to an empty room on purpose. */
+const MEANT = { a18: 'door-b' };
 const here = path.dirname(fileURLToPath(import.meta.url)), FILE = path.join(here, '..', 'index.html');
 if (!isMainThread){
   const g = loadGame(FILE); g.run(fs.readFileSync(path.join(here, 'player.js'), 'utf8'));

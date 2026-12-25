@@ -31,6 +31,18 @@ picture is drawn at the screen's own sharpness and steps down by itself on a slo
 - Taken: resting thumb, bump while feeding on slow devices, finger that never lifts, bottom edge, sharpness step-down,
   food in any order, food swap, whole-trip hint, green ring, clearer dark levels, castle colours, scenery moved off
   treats, Adventure 20 and 28 redesigned (too close to 17 and 24).
-- Not taken: Adventure 15, 19 and 24 stay easier on purpose, as rests; the emoji on the level buttons stay.
+- Not taken then: Adventure 15, 19 and 24 stay easier on purpose, as rests (changed below); the emoji on the level buttons stay.
+
+**Harder, after the first real play** (2026-12-25). Kelly played Adventure 1 to 6 and found them easy even for a 5-year-old.
+- A pretend young child (`tests/child.js`) now plays every level and counts tries, so difficulty is compared, not guessed
+  level by level. A try is a go that got nowhere; goes that bring a key or a treat home do not count.
+- Its numbers are guesses. The four times (0.43 s to react, 1.09 s to choose) come from a web search summary for ages
+  4 to 6; the source page could not be opened to check them.
+- Adventure from 5 (not 8 and 11 to 13), Friends from 5 and Star Path from 3 were retuned with moving things in a readable rhythm, order, and
+  wrong food off to the side. A fresh reviewer found that six of the new patrols left
+  too narrow a lane; they were moved, and `tests/lanes.mjs` now measures every lane (72 or more, about 19 mm to the eye). Star Path 5 to 10 became easier: they were far too hard.
+- The hand that carries the right food may now come at the hungry animal from any side.
+- Maze 18 (an old level): the bug hung over the lollipop and hardly anyone could pass; its patrol is now shorter.
+- Undo: `git revert` this one commit; level numbers and saved progress are not touched by it.
 
 **Undo.** All on the branch `more-levels-smoother`; `main` is the live game, untouched.

@@ -170,7 +170,7 @@ const MAZES = [
  {scene:'playroom',emoji:'🦈',armMax:3400,treat:{type:'whale',x:300,y:112,stand:'none'},haz:[{type:'bug',x1:880,y1:200,x2:880,y2:450,speed:120},{type:'bug',x1:250,y1:190,x2:250,y2:430,speed:110}],blockers:[{x:0,y:470,w:752,h:26,kind:'wall'},{x:520,y:300,w:480,h:26,kind:'wall'},{x:0,y:130,w:752,h:26,kind:'wall'}]},
  {scene:'playroom',emoji:'🦖',armMax:3600,treat:{type:'trex',x:910,y:556,stand:'basket'},haz:[{type:'dog',x:880,y:615,who:'rusty',safe:3.8,warn:.9,active:2.2,r:105}],blockers:[{x:200,y:0,w:26,h:430,kind:'wall'},{x:360,y:200,w:26,h:415,kind:'wall'},{x:520,y:0,w:26,h:430,kind:'wall'},{x:680,y:200,w:26,h:415,kind:'wall'},{x:820,y:0,w:26,h:430,kind:'wall'}]},
  {scene:'playroom',emoji:'🐠',armMax:3800,treat:{type:'ray',x:910,y:556,stand:'basket'},haz:[],blockers:[{x:140,y:0,w:26,h:430,kind:'wall'},{x:270,y:200,w:26,h:415,kind:'wall'},{x:400,y:0,w:26,h:430,kind:'wall'},{x:530,y:200,w:26,h:415,kind:'wall'},{x:660,y:0,w:26,h:430,kind:'wall'},{x:790,y:200,w:26,h:415,kind:'wall'}]},
- {scene:'playroom',emoji:'🍭',armMax:3800,treat:{type:'lolly',x:910,y:556,stand:'basket'},haz:[{type:'bug',x1:870,y1:230,x2:870,y2:470,speed:125}],blockers:[{x:140,y:0,w:26,h:430,kind:'wall'},{x:270,y:200,w:26,h:415,kind:'wall'},{x:400,y:0,w:26,h:430,kind:'wall'},{x:530,y:200,w:26,h:415,kind:'wall'},{x:660,y:0,w:26,h:430,kind:'wall'},{x:790,y:200,w:26,h:415,kind:'wall'}]},
+ {scene:'playroom',emoji:'🍭',armMax:3800,treat:{type:'lolly',x:910,y:556,stand:'basket'},haz:[{type:'bug',x1:870,y1:230,x2:870,y2:380,speed:125}],blockers:[{x:140,y:0,w:26,h:430,kind:'wall'},{x:270,y:200,w:26,h:415,kind:'wall'},{x:400,y:0,w:26,h:430,kind:'wall'},{x:530,y:200,w:26,h:415,kind:'wall'},{x:660,y:0,w:26,h:430,kind:'wall'},{x:790,y:200,w:26,h:415,kind:'wall'}]},
  {scene:'playroom',emoji:'🦈',armMax:3900,treat:{type:'whale',x:910,y:556,stand:'basket'},haz:[{type:'dog',x:820,y:615,who:'ruby',safe:3.6,warn:.9,active:2.2,r:118},{type:'bug',x1:860,y1:230,x2:860,y2:460,speed:125}],blockers:[{x:140,y:0,w:26,h:430,kind:'wall'},{x:270,y:200,w:26,h:415,kind:'wall'},{x:400,y:0,w:26,h:430,kind:'wall'},{x:530,y:200,w:26,h:415,kind:'wall'},{x:660,y:0,w:26,h:430,kind:'wall'},{x:790,y:200,w:26,h:415,kind:'wall'}]},
  {scene:'playroom',emoji:'🏆',armMax:4000,treat:{type:'rainbow',x:920,y:556,stand:'basket'},haz:[{type:'dog',x:890,y:615,who:'ruby',safe:3.6,warn:.9,active:2.2,r:105},{type:'bug',x1:860,y1:230,x2:860,y2:470,speed:130}],blockers:[{x:140,y:0,w:26,h:430,kind:'wall'},{x:270,y:200,w:26,h:415,kind:'wall'},{x:400,y:0,w:26,h:430,kind:'wall'},{x:530,y:200,w:26,h:415,kind:'wall'},{x:660,y:0,w:26,h:430,kind:'wall'},{x:790,y:200,w:26,h:415,kind:'wall'}]},
 ];
@@ -190,37 +190,37 @@ const ADVENTURE = [
  {scene:'garden',emoji:'🧁',treats:[tr('cupcake',850,556,'basket')],haz:[],walls:[[620,0,26,340],[230,270,240,26]],gates:[gate('y',620,340,26,275)],things:[key('y',290,170)]},
  {scene:'garden',emoji:'🍪',treats:[tr('cookie',800,260,'shelf')],haz:[{type:'spike',x:573,y:210}],walls:[[560,0,26,140],[560,280,26,110]],gates:[gate('y',560,390,26,225)],things:[key('y',390,150)]},
  {scene:'garden',emoji:'🦗',treats:[tr('candy',860,452,'table')],haz:[hop(400,120,400,390,95)],walls:[[690,0,26,330]],gates:[gate('y',690,330,26,285)],things:[key('y',550,170)]},
- {scene:'garden',emoji:'🌻',treats:[tr('trex',850,556,'basket')],haz:[],walls:[[340,215,26,400],[366,330,130,26],[610,0,26,430]],gates:[gate('y',610,430,26,185)],things:[key('y',430,490)]},
+ {scene:'garden',emoji:'🌻',treats:[tr('trex',850,556,'basket')],haz:[hop(265,170,470,170,65)],walls:[[340,235,26,380],[366,350,130,26],[610,0,26,430]],gates:[gate('y',610,430,26,185)],things:[key('y',430,490)]},
  /* ----- kitchen: bring them all home ----- */
- {scene:'kitchen',emoji:'🍩',treats:[tr('donut',430,250,'shelf'),tr('cookie',850,452,'table')],haz:[{type:'pot',x:620,y:485}],walls:[]},
- {scene:'kitchen',emoji:'👩',treats:[tr('cupcake',370,230,'shelf'),tr('trex',840,556,'basket')],haz:[{type:'parent',x:560,y:615,who:'mom',safe:4,warn:1,active:2.4}],walls:[],cabinets:[[470,0,190,190]]},
+ {scene:'kitchen',emoji:'🍩',treats:[tr('donut',430,250,'shelf'),tr('cookie',850,452,'table')],haz:[{type:'pot',x:620,y:485},hop(330,560,330,350,90)],walls:[]},
+ {scene:'kitchen',emoji:'👩',treats:[tr('cupcake',370,230,'shelf'),tr('cookie',850,270,'shelf'),tr('trex',840,556,'basket')],haz:[{type:'parent',x:560,y:615,who:'mom',safe:2.4,warn:1,active:2.8},hop(740,320,740,560,70)],walls:[],cabinets:[[470,0,190,190]]},
  {scene:'kitchen',emoji:'🐠',treats:[tr('candy',340,220,'shelf'),tr('cookie',820,210,'shelf'),tr('ray',860,556,'basket')],haz:[hop(690,330,690,560,95)],walls:[[520,0,26,250],[520,400,26,215]],gates:[gate('y',520,250,26,150)],things:[key('y',430,540)]},
- {scene:'kitchen',emoji:'🐶',treats:[tr('lolly',860,262,'shelf')],haz:[{type:'dog',x:480,y:615,who:'rusty',safe:5,warn:1,active:2.2,r:112}],walls:[[700,0,26,300]],gates:[gate('y',700,300,26,315)],things:[key('y',480,450)]},
- {scene:'kitchen',emoji:'🗄️',treats:[tr('donut',640,290,'shelf'),tr('cupcake',690,556,'basket'),tr('whale',880,556,'basket')],haz:[{type:'spike',x:800,y:130}],walls:[[480,0,26,110],[480,330,520,26]],gates:[gate('p',480,356,26,259)],things:[key('p',920,220)]},
+ {scene:'kitchen',emoji:'🐶',treats:[tr('lolly',860,262,'shelf')],haz:[{type:'dog',x:480,y:615,who:'rusty',safe:3.4,warn:1,active:2.2,r:112},hop(600,520,600,390,75)],walls:[[700,0,26,300]],gates:[gate('y',700,300,26,315)],things:[key('y',480,450)]},
+ {scene:'kitchen',emoji:'🗄️',treats:[tr('donut',640,290,'shelf'),tr('cupcake',690,556,'basket'),tr('whale',880,556,'basket')],haz:[hop(425,205,425,400,90),{type:'spike',x:800,y:130}],walls:[[480,0,26,60],[480,330,520,26]],gates:[gate('p',480,356,26,259)],things:[key('p',920,220)]},
  /* ----- beach: feed the hungry pal ----- */
  {scene:'beach',emoji:'🦴',treats:[tr('donut',890,452,'table')],hint:true,haz:[pal('rusty','bone',640,615,120)],walls:[[500,0,26,416],[500,390,270,26]],things:[item('bone',360,280)]},
  {scene:'beach',emoji:'🦀',treats:[tr('ray',915,556,'basket')],haz:[pal('ruby','bone',715,615,120),hop(430,120,430,390,95)],walls:[[620,390,380,26]],things:[item('bone',830,230)]},
  {scene:'beach',emoji:'🐱',treats:[tr('trex',860,556,'basket')],haz:[pal('cat','fish',620,400,126)],walls:[[540,0,26,200],[540,400,170,26],[540,426,26,189]],things:[item('bone',330,290),item('fish',450,540)]},
- {scene:'beach',emoji:'🗝️',treats:[tr('lolly',850,300,'shelf')],haz:[pal('rusty','bone',600,615,112)],walls:[[430,390,570,36],[640,0,26,240]],gates:[gate('b',640,240,26,150)],things:[item('bone',500,220),key('b',870,520)]},
- {scene:'beach',emoji:'🏖️',treats:[tr('cookie',340,230,'shelf'),tr('cupcake',830,452,'table')],haz:[hop(560,565,930,565,110),{type:'spike',x:660,y:150}],walls:[[480,250,26,365]]},
+ {scene:'beach',emoji:'🗝️',treats:[tr('lolly',850,300,'shelf')],haz:[hop(750,120,750,250,60),pal('rusty','bone',600,615,112)],walls:[[430,390,570,36],[640,0,26,240]],gates:[gate('b',640,240,26,150)],things:[item('fish',250,110),item('bone',500,220),key('b',870,520)]},
+ {scene:'beach',emoji:'🏖️',treats:[tr('cookie',290,220,'shelf'),tr('cupcake',860,452,'table')],haz:[pal('cat','fish',493,250,126),hop(670,220,670,360,95)],walls:[[480,0,26,60],[480,250,26,365]],things:[item('bone',240,100),item('fish',425,540)]},
  /* ----- bedroom: which key first? ----- */
- {scene:'bedroom',emoji:'💗',treats:[tr('donut',880,452,'table')],haz:[],walls:[[480,0,26,300],[720,0,26,300]],gates:[gate('p',480,300,26,315),gate('b',720,300,26,315)],things:[key('p',330,220),key('b',610,190)]},
- {scene:'bedroom',emoji:'🌙',treats:[tr('whale',840,556,'basket')],haz:[],walls:[[250,290,130,26],[500,0,26,110],[500,310,500,26]],gates:[gate('p',500,110,26,200),gate('b',500,336,26,279)],things:[key('p',300,190),key('b',890,190)]},
- {scene:'bedroom',emoji:'🚪',treats:[tr('candy',800,390,'shelf')],haz:[hop(360,240,360,470,90)],walls:[[560,200,440,26],[560,420,440,26]],gates:[gate('y',560,0,26,200),gate('p',560,226,26,194),gate('b',560,446,26,169)],things:[key('y',400,130),key('b',470,560),key('p',470,340)]},
- {scene:'bedroom',emoji:'😴',treats:[tr('cookie',360,220,'shelf'),tr('cupcake',590,452,'table'),tr('trex',915,556,'basket')],haz:[{type:'dog',x:775,y:615,who:'ruby',safe:5,warn:1,active:2.2,r:112}],walls:[[700,0,26,330]]},
- {scene:'bedroom',emoji:'🧸',treats:[tr('cookie',915,556,'basket')],haz:[pal('ruby','bone',710,615,112)],walls:[[560,0,26,80],[330,400,26,215]],cabinets:[[560,290,440,136]],gates:[gate('p',560,80,26,210)],things:[key('p',430,540),item('bone',860,190)]},
+ {scene:'bedroom',emoji:'💗',treats:[tr('donut',880,452,'table')],haz:[hop(810,320,810,470,80)],walls:[[480,0,26,300],[720,0,26,300]],gates:[gate('p',480,300,26,315),gate('b',720,300,26,315)],things:[key('p',330,220),key('b',665,170)]},
+ {scene:'bedroom',emoji:'🌙',treats:[tr('whale',840,556,'basket')],haz:[hop(375,390,375,560,75)],walls:[[250,290,130,26],[500,0,26,110],[500,310,500,26]],gates:[gate('p',500,110,26,200),gate('b',500,336,26,279)],things:[key('p',300,190),key('b',890,190)]},
+ {scene:'bedroom',emoji:'🚪',treats:[tr('candy',800,390,'shelf')],haz:[hop(360,330,360,560,60)],walls:[[560,200,440,26],[560,420,440,26]],gates:[gate('y',560,0,26,200),gate('p',560,226,26,194),gate('b',560,446,26,169)],things:[key('y',400,130),key('b',470,560),key('p',790,120)]},
+ {scene:'bedroom',emoji:'😴',treats:[tr('cookie',360,220,'shelf'),tr('cupcake',590,452,'table'),tr('trex',915,556,'basket')],haz:[hop(480,350,480,560,60),{type:'dog',x:775,y:615,who:'ruby',safe:3.8,warn:1,active:2.2,r:112}],walls:[[700,0,26,330]]},
+ {scene:'bedroom',emoji:'🧸',treats:[tr('cookie',915,556,'basket')],haz:[hop(430,140,430,285,75),pal('ruby','bone',710,615,112)],walls:[[560,0,26,80],[330,400,26,215]],cabinets:[[560,290,440,136]],gates:[gate('p',560,80,26,210)],things:[key('p',430,540),item('bone',860,190)]},
  /* ----- castle: fill the door with gems ----- */
- {scene:'castle',emoji:'💎',treats:[tr('lolly',850,452,'table')],haz:[],walls:[[640,0,26,330]],gates:[gate('gem',640,330,26,285)],things:[gem(370,200),gem(500,455)]},
- {scene:'castle',emoji:'👻',treats:[tr('cupcake',870,556,'basket')],haz:[hop(490,120,490,390,95)],walls:[[730,0,26,320]],gates:[gate('gem',730,320,26,295)],things:[gem(340,180),gem(620,160),gem(620,540)]},
- {scene:'castle',emoji:'🏰',treats:[tr('rainbow',890,556,'basket')],haz:[],walls:[[430,230,230,26],[634,0,26,256],[770,0,26,290]],gates:[gate('p',430,0,26,230),gate('gem',770,290,26,325)],things:[key('p',560,370),gem(545,120),gem(320,150),gem(560,540)]},
- {scene:'castle',emoji:'🐋',treats:[tr('cupcake',790,240,'shelf'),tr('whale',860,556,'basket')],haz:[hop(620,320,620,560,90)],walls:[[440,190,26,425]]},
- {scene:'castle',emoji:'😺',treats:[tr('trex',910,556,'basket')],haz:[pal('cat','fish',540,615)],walls:[[420,420,330,26],[724,446,26,169],[800,0,26,300]],gates:[gate('gem',800,300,26,315)],things:[item('fish',330,160),gem(680,550),gem(560,330),gem(690,130)]},
+ {scene:'castle',emoji:'💎',treats:[tr('lolly',850,452,'table')],haz:[hop(450,120,450,340,90)],walls:[[640,0,26,330]],gates:[gate('gem',640,330,26,285)],things:[gem(555,180),gem(330,250)]},
+ {scene:'castle',emoji:'👻',treats:[tr('cupcake',870,556,'basket')],haz:[hop(490,120,490,390,95),hop(800,350,800,480,80)],walls:[[730,0,26,320]],gates:[gate('gem',730,320,26,295)],things:[gem(340,180),gem(620,160),gem(620,540)]},
+ {scene:'castle',emoji:'🏰',treats:[tr('rainbow',890,556,'basket')],haz:[hop(450,400,450,560,80)],walls:[[430,230,230,26],[634,0,26,256],[770,0,26,290]],gates:[gate('p',430,0,26,230),gate('gem',770,290,26,325)],things:[key('p',560,370),gem(545,120),gem(320,150),gem(560,540)]},
+ {scene:'castle',emoji:'🐋',treats:[tr('cupcake',790,240,'shelf'),tr('whale',860,556,'basket')],haz:[hop(340,180,570,180,70),hop(640,290,640,540,70)],walls:[[440,230,26,385]]},
+ {scene:'castle',emoji:'😺',treats:[tr('trex',910,556,'basket')],haz:[hop(450,100,450,250,80),pal('cat','fish',540,615)],walls:[[420,420,330,26],[724,446,26,169],[800,0,26,300]],gates:[gate('gem',800,300,26,315)],things:[item('bone',330,330),item('fish',330,160),gem(680,550),gem(560,330),gem(690,130)]},
  /* ----- space: lights out, then everything together ----- */
- {scene:'space',emoji:'🔦',dark:true,treats:[tr('donut',850,452,'table')],haz:[],walls:[[420,0,26,390],[640,225,26,390]]},
- {scene:'space',emoji:'🌟',dark:true,treats:[tr('cupcake',900,556,'basket')],haz:[],walls:[[250,300,160,26],[540,0,26,290],[750,190,26,425]],gates:[gate('y',540,290,26,325)],things:[key('y',310,200)]},
- {scene:'space',emoji:'👽',treats:[tr('candy',850,250,'shelf'),tr('ray',860,556,'basket')],haz:[hop(560,100,560,300,85)],walls:[[620,360,380,26]],gates:[gate('gem',620,386,26,229)],things:[gem(330,250),gem(700,150)]},
- {scene:'space',emoji:'🐾',treats:[tr('lolly',890,330,'none'),tr('cookie',890,556,'basket')],haz:[pal('cat','fish',590,330,126),pal('rusty','bone',680,615,112)],walls:[[520,0,26,150],[520,330,480,96]],things:[item('bone',300,170),item('fish',420,350)]},
- {scene:'space',emoji:'🏆',treats:[tr('rainbow',920,556,'basket')],haz:[pal('ruby','bone',545,615),hop(680,110,680,240,85)],walls:[[430,420,300,26],[704,446,26,169],[430,220,200,26],[604,0,26,220],[830,0,26,300]],gates:[gate('p',430,0,26,220),gate('gem',830,300,26,315)],things:[key('p',330,330),item('bone',320,170),gem(665,555),gem(530,115),gem(770,140)]},
+ {scene:'space',emoji:'🔦',dark:true,treats:[tr('donut',880,452,'table')],haz:[hop(583,200,583,370,65)],walls:[[420,0,26,390],[720,225,26,390]]},
+ {scene:'space',emoji:'🌟',dark:true,treats:[tr('cupcake',910,556,'basket')],haz:[hop(620,240,620,390,85)],walls:[[250,300,160,26],[520,0,26,290],[790,190,26,425]],gates:[gate('y',520,290,26,325)],things:[key('y',310,200)]},
+ {scene:'space',emoji:'👽',treats:[tr('candy',850,250,'shelf'),tr('ray',860,556,'basket')],haz:[hop(500,150,500,290,85),hop(420,380,420,560,30)],walls:[[620,360,380,26]],gates:[gate('gem',620,386,26,229)],things:[gem(330,250),gem(700,150),gem(510,540)]},
+ {scene:'space',emoji:'🐾',treats:[tr('lolly',890,330,'none'),tr('cookie',890,556,'basket')],haz:[hop(760,190,760,290,50),pal('cat','fish',590,330,126),pal('rusty','bone',680,615,112)],walls:[[520,0,26,150],[520,330,480,96]],things:[item('bone',300,170),item('fish',430,440)]},
+ {scene:'space',emoji:'🏆',treats:[tr('rainbow',920,556,'basket')],haz:[pal('ruby','bone',545,615),hop(680,110,680,240,75),hop(450,282,650,282,75)],walls:[[430,420,300,26],[704,446,26,169],[430,220,200,26],[604,0,26,220],[830,0,26,300]],gates:[gate('p',430,0,26,220),gate('gem',830,300,26,315)],things:[key('p',330,330),item('bone',320,170),gem(665,555),gem(530,115),gem(770,140)]},
 ];
 
 /* ---------------------------- feed the friends ----------------------------- */
@@ -230,12 +230,12 @@ const FRIENDS = [
  {scene:'garden',emoji:'🍌',friends:[pal2('bunny',860,615,'carrot'),pal2('monkey',640,615,'banana')],things:[item('banana',330,220),item('carrot',510,300)],haz:[],walls:[]},
  {scene:'kitchen',emoji:'🧀',friends:[pal2('mouse',850,615,'cheese'),pal2('cat',850,300,'fish')],things:[item('fish',330,240),item('bone',470,360),item('cheese',360,540)],haz:[{type:'spike',x:600,y:230},{type:'spike',x:620,y:545}],walls:[[740,300,260,26]]},
  {scene:'beach',emoji:'🍯',friends:[pal2('bear',880,615,'honey'),pal2('monkey',880,320,'banana')],things:[item('honey',330,180),item('banana',460,540)],haz:[hop(620,120,620,400,95)],walls:[[740,320,260,26]]},
- {scene:'living',emoji:'🐭',friends:[pal2('cat',850,615,'fish'),pal2('mouse',850,310,'cheese')],things:[item('cheese',390,200),item('fish',500,470),key('b',300,320)],haz:[],walls:[[620,0,26,200],[646,310,354,26]],gates:[gate('b',620,200,26,415)]},
- {scene:'castle',emoji:'🔄',friends:[pal2('bunny',900,300,'carrot'),pal2('bear',900,615,'honey')],things:[item('honey',690,210),item('carrot',690,510)],haz:[],walls:[[520,300,480,26],[520,0,26,110],[520,500,26,115]]},
- {scene:'bedroom',emoji:'🤫',friends:[pal2('monkey',870,615,'banana'),pal2('bunny',870,280,'carrot')],things:[item('carrot',330,200),item('banana',450,330)],haz:[{type:'dog',x:640,y:615,who:'rusty',safe:5,warn:1,active:2.2,r:112}],walls:[[760,280,240,26],[540,0,26,270]]},
- {scene:'kitchen',emoji:'🐻',friends:[pal2('bear',830,615,'honey','cupcake')],things:[item('cupcake',330,240),item('honey',560,200),item('banana',450,440)],haz:[{type:'pot',x:640,y:500}],walls:[]},
- {scene:'space',emoji:'🚀',friends:[pal2('cat',900,250,'fish'),pal2('mouse',900,440,'cheese'),pal2('bunny',900,615,'carrot')],things:[item('carrot',330,180),item('fish',560,540),item('cheese',560,180),item('bone',420,380)],haz:[hop(700,120,700,330,90)],walls:[[790,250,210,26],[790,440,210,26]]},
- {scene:'garden',emoji:'🎉',friends:[pal2('bear',880,615,'honey'),pal2('bunny',880,330,'carrot'),pal2('monkey',570,615,'banana'),pal2('mouse',480,190,'cheese')],things:[item('banana',300,180),item('cheese',350,430),item('honey',620,330),item('carrot',640,100),key('y',480,400)],haz:[],walls:[[410,190,160,26],[690,0,26,60],[690,330,310,26]],gates:[gate('y',690,356,26,259)]},
+ {scene:'living',emoji:'🐭',friends:[pal2('cat',850,615,'fish'),pal2('mouse',850,310,'cheese')],things:[item('cheese',390,200),item('fish',500,470),key('b',300,320)],haz:[hop(400,370,400,550,85)],walls:[[620,0,26,200],[646,310,354,26]],gates:[gate('b',620,200,26,415)]},
+ {scene:'castle',emoji:'🔄',friends:[pal2('bunny',900,300,'carrot'),pal2('bear',900,615,'honey')],things:[item('honey',690,210),item('carrot',690,510)],haz:[hop(720,370,720,430,45),hop(782,68,782,120,60)],walls:[[520,300,480,26],[520,0,26,110],[520,500,26,115]]},
+ {scene:'bedroom',emoji:'🤫',friends:[pal2('monkey',870,615,'banana'),pal2('bunny',870,280,'carrot')],things:[item('carrot',330,200),item('banana',520,410)],haz:[hop(430,150,430,330,85),{type:'dog',x:640,y:615,who:'rusty',safe:3.8,warn:1,active:2.2,r:112}],walls:[[760,280,240,26],[540,0,26,270]]},
+ {scene:'kitchen',emoji:'🐻',friends:[pal2('bear',830,615,'honey','cupcake')],things:[item('cupcake',330,240),item('honey',560,200),item('banana',450,440)],haz:[{type:'pot',x:640,y:500},hop(530,335,750,335,75)],walls:[]},
+ {scene:'space',emoji:'🚀',friends:[pal2('cat',900,250,'fish'),pal2('mouse',900,440,'cheese'),pal2('bunny',900,615,'carrot')],things:[item('carrot',330,180),item('fish',560,540),item('cheese',560,180),item('bone',225,145)],haz:[hop(450,330,450,560,50),hop(700,120,700,330,90)],walls:[[790,250,210,26],[790,440,210,26]]},
+ {scene:'garden',emoji:'🎉',friends:[pal2('bear',880,615,'honey'),pal2('bunny',880,330,'carrot'),pal2('monkey',570,615,'banana'),pal2('mouse',480,190,'cheese')],things:[item('banana',300,180),item('cheese',350,430),item('honey',620,330),item('carrot',640,100),key('y',480,400)],haz:[hop(541,250,541,340,60)],walls:[[410,190,160,26],[690,0,26,60],[690,330,310,26]],gates:[gate('y',690,356,26,259)]},
 ];
 
 /* -------------------------------- star path --------------------------------
@@ -243,14 +243,14 @@ const FRIENDS = [
 const TRAILS = [
  {scene:'pond',emoji:'⭐',rows:['S**','  *']},
  {scene:'pond',emoji:'🐸',rows:['S**','** ']},
- {scene:'pond',emoji:'🪷',rows:[' **','***','S**']},
- {scene:'pond',emoji:'🐢',rows:['  **','S***','****']},
- {scene:'pond',emoji:'🦆',rows:['S** ','*** ',' ***',' ***']},
- {scene:'sky',emoji:'☁️',rows:['****','* .*','S **','****']},
- {scene:'sky',emoji:'🌙',rows:['S  **','* ***','*****','** * ']},
- {scene:'sky',emoji:'🌈',rows:['S ** ','*****','* .**','*****']},
- {scene:'sky',emoji:'🪁',rows:[' ** **','S ****','*** **','***** ']},
- {scene:'sky',emoji:'🌟',rows:[' ***  ','******','S** **','**  **','******']},
+ {scene:'pond',emoji:'🪷',rows:[' **','S**','** ']},
+ {scene:'pond',emoji:'🐢',rows:[' .**','S *.','*.**']},
+ {scene:'pond',emoji:'🦆',rows:['.** ','*** ','S**.',' *..']},
+ {scene:'sky',emoji:'☁️',rows:['..*.',' ***','S  *','****']},
+ {scene:'sky',emoji:'🌙',rows:['S.***','*.  *','.***.','** ..']},
+ {scene:'sky',emoji:'🌈',rows:['S. **','**.**','*  **','**.* ']},
+ {scene:'sky',emoji:'🪁',rows:['  ...','..* *','S*...','*.  .','*..**']},
+ {scene:'sky',emoji:'🌟',rows:[' . *..','*.*. *','* .. *','..*.*.','S*... ']},
 ];
 for (const L of [...ADVENTURE, ...FRIENDS, ...TRAILS]){
   L.haz = L.haz || []; L.armMax = 4200;
@@ -488,6 +488,7 @@ function collide(){
       for (const b of bodies)
         if (armHits(b.x, b.y, b.r + 6)) return doFail(h);
     }
+    if (h.type === 'pal' && held && held.t === h.wants) continue;     // never cross with the hand that brings his food
     if (h._st === 'active' && armHits(h._c.x, h._c.y, h._c.r + 10)) return doFail(h);
   }
 }
