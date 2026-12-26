@@ -92,6 +92,22 @@ const tests = {
   'a tap on a friend with a word reads it out': `
     room({ friends: [reads('cat', 870, 615, 'fish')], things: [{ k: 'item', t: 'fish', x: 400, y: 300 }] }); start('t', 0); let said = ''; const V = window.speechSynthesis, U = globalThis.SpeechSynthesisUtterance;
     globalThis.SpeechSynthesisUtterance = function(x){ this.text = x; }; window.speechSynthesis = { cancel(){}, getVoices: () => [], speak: u => { said = u.text; } }; muted = false; down(1, 800, 480); up(1); window.speechSynthesis = V; globalThis.SpeechSynthesisUtterance = U; check(said === 'fish', 'said ' + said);`,
+  'a dead end on every star level: the firefly shows the way back and nothing breaks': `
+    let seed = 5; const rnd = n => (seed = seed * 48271 % 2147483647) % n;
+    for (let i = 0; i < WORLDS.s.list.length; i++) for (let k = 0; k < 4; k++){ start('s', i); const g = G.grid; let w;
+      while ((w = waysOn(g)).length && starsLeft(g)){ const c = w[rnd(w.length)]; c.on = true; g.path.push(c); }
+      if (!starsLeft(g)) continue; wait(14); check(!!guide && guide.pts.length > 1, 'no firefly on s' + (i + 1)); }`,
+  'one mistake in a frame does not stop the clock for good': `
+    let asked = 0; const old = requestAnimationFrame; globalThis.requestAnimationFrame = () => { asked++; }; const u = update; update = () => { throw new Error('test'); };
+    state = 'play'; let hit = false; try { loop(1000); } catch (e) { hit = true; } update = u; globalThis.requestAnimationFrame = old; check(hit && asked === 1, 'the next frame was not asked for');`,
+  'brushing past a wrong block is not a mistake, putting the hand on it is': `
+    room({ treats: [tr('cookie', 900, 230, 'none')], gates: [spell('cat', 800, 100, 26, 200)], things: [tok('t', 420, 400), tok('c', 420, 250), tok('a', 600, 300)] }); start('t', 0);
+    down(1, 200, 480); slide(1, [200, 480], [378, 480]); slide(1, [378, 480], [378, 330]); wait(.5); check(G.wrongs === 0 && hand().y < 360, 'a brush counted'); slide(1, [378, 330], [420, 400]); wait(.5); check(G.wrongs === 1, 'the hand on it did not count');`,
+  'a wrong sum of treats calms the bell again': `
+    room({ sum: 5, treats: [tr('donut', 400, 230, 'none', { n: 3 }), tr('cookie', 400, 400, 'none', { n: 4, bell: true }), tr('candy', 700, 300, 'none', { n: 2 })], haz: [guard('rusty', 850, 3, 2, 0, 60)] }); start('t', 0);
+    for (const [x, y] of [[400, 400], [400, 230]]){ down(1, 200, 480); slide(1, [200, 480], [x, y]); wait(.3); up(1); wait(2); } check(G.wrongs === 1, 'wrongs ' + G.wrongs); check(!G.awakeT, 'still awake');`,
+  'a drag that starts on a friend still moves the arm': `
+    room({ friends: [reads('cat', 870, 615, 'fish')], things: [{ k: 'item', t: 'fish', x: 400, y: 300 }] }); start('t', 0); down(1, 800, 480); wait(.2); check(arm.mode === 'idle', 'a tap moved the arm'); slide(1, [800, 480], [600, 420]); wait(.5); check(hand().x > 300, 'the arm did not come'); up(1);`,
   'the hard levels start open, and the old progress does not change': `
     prog.a = { unlocked: 3, stars: { 0: 3, 1: 2 } }; for (const k of 'cmafs'){ const h = WORLDS[k].hard; check(h > 0 && WORLDS[k].list.length === h + 20, k + ' has no 20 hard levels'); check(canPlay(k, h) && !canPlay(k, h + 1), k + ' opens wrongly'); check(WORLDS[k].list.every((l, i) => !!l.hard === i >= h), k + ' marks'); }
     check(canPlay('a', 3) && !canPlay('a', 4), 'old levels opened'); prog.a.stars[30] = 3; check(canPlay('a', 31), 'the second hard level stays shut');`,
