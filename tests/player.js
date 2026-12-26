@@ -98,7 +98,7 @@ function playTrail(i){
 /* Is every door and every hungry pal really in the way? Fills the room in 4 px steps with the exact collision sizes. */
 function sneaky(k, i){
   const L = WORLDS[k].list[i], out = [];
-  const locks = () => [...G.gates.map(g => ['door-' + g.c, () => { g.open = false; }]), ...L.haz.filter(h => h.type === 'pal').map(h => ['pal-' + h.who, () => { h.fed = false; }])];
+  const locks = () => [...G.gates.map((g, n, all) => ['door-' + g.c + (all.filter(q => q.c === g.c).length > 1 ? n + 1 : ''), () => { g.open = false; }]), ...L.haz.filter(h => h.type === 'pal').map(h => ['pal-' + h.who, () => { h.fed = false; }])];
   start(k, i);
   for (let n = 0; n < locks().length; n++){
     start(k, i); for (const g of G.gates) g.open = true; for (const h of L.haz) if (h.type === 'pal') h.fed = true;

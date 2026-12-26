@@ -50,7 +50,7 @@ work (DeepThought, scanners, etc.) and does not need to be reviewed in those ses
   walls and closed gates +10 (`hitBlocker`). The floor is solid: before 2026-12 the arm could slide under everything.
 - **A bump starts the whole level again** (`freshLevel`): treats, keys, doors, friends, animals and guards go back to the
   start, in every world. Nothing is kept, so no order of play can make a level unwinnable. A wrong letter, number or
-  plate only puts that one puzzle back (`wrongStep`). Every retry meets the same timing, so a guard that is always in the
+  plate only puts that one puzzle back (`wrongStep`), and a wrong block counts only when the hand is really on it (`WRONG_R`). Every retry meets the same timing, so a guard that is always in the
   way at the natural arrival time makes a trap: measure with `tests/child.mjs`. Star Path has nothing that bumps.
 - **Puzzle parts** (helpers above `HARD`): `spell` / `count` doors open when `tok` blocks are taken in order, `makes` doors
   when `num` coins make the number, `flip` doors swap with a `btn` of the same colour, `timed` doors open for some seconds
@@ -88,7 +88,8 @@ work (DeepThought, scanners, etc.) and does not need to be reviewed in those ses
 9. **Wrong food (a decoy) never lies on the way to something needed**, or the hand picks it up by accident.
    **Hard levels** start at least as hard as the hardest older level of their world, climb five by five, and nearly every
    pretend child still finishes (`tests/child.mjs` checks all three). There a patrol may close a lane for a moment, so
-   crossing at the right time is part of the puzzle, but the walls alone always leave 72 (`tests/lanes.mjs`).
+   crossing at the right time is part of the puzzle, but the walls alone always leave 72 (`tests/lanes.mjs`), also
+   beside the wrong letters and coins. `shut()` takes walls and doors that end near an edge right up to it.
 10. **A short patrol is harder than a long one** (the bug is always in the way). To ease a level, lengthen the patrol or
    slow it down before you take it out. Keep it clear of wish bubbles and of the spot where a treat is grabbed.
 

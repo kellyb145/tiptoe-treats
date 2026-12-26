@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { loadGame } from './harness.mjs';
 /* Adventure 18: the blue door leads to an empty room on purpose. */
-const MEANT = { a18: 'door-b', m29: 'door-flip', m26: 'door-p' };      // doors that only guard a shortcut or a false trail
+const MEANT = { a18: 'door-b', m29: 'door-flip1', m27: 'door-p' };      // doors that only guard a shortcut or a false trail
 const here = path.dirname(fileURLToPath(import.meta.url)), FILE = path.join(here, '..', 'index.html');
 if (!isMainThread){
   const g = loadGame(FILE); g.run(fs.readFileSync(path.join(here, 'player.js'), 'utf8'));
