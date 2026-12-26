@@ -115,17 +115,19 @@ function childPlay(k, i, seed){
   start(k, i); pass(1 + 2 * R());
   const L = cur()[li], wary = new Map(), round = new Set(), wrong = new Set(), failed = new Map(), r = { tries: 1, bumps: 0, helped: false, win: false, why: {} };
   const speed = span(CHILD.speed);
-  const reached = (o, spot, near) => !!childWay(SHOULDER, spot, near, { wall: 2, margin: 0, miss: new Set(), wary: new Map(), round: [] });
-  const count = () => goalsLeft() + G.things.filter(o => !o.got).length + G.gates.filter(g => !g.open).length;
+  const known = new Map(), doors = () => G.gates.map(g => +g.open).join('') + L.haz.map(h => +!!h.fed).join('');       // worked out once for every state of the doors
+  const reached = (o, spot, near) => { const id = doors() + '|' + Math.round(spot.x) + ',' + Math.round(spot.y) + ',' + near; if (!known.has(id)) known.set(id, !!childWay(SHOULDER, spot, near, { wall: 2, margin: 0, miss: new Set(), wary: new Map(), round: [] })); return known.get(id); };
+  const ways = new Map(), helpWay = () => { const id = doors() + '|' + G.things.map(o => +!!o.got).join('') + G.treats.map(o => +!!o.got).join('') + (G.awakeT ? 'w' : ''); if (!ways.has(id)) ways.set(id, findRoute(SHOULDER)); return ways.get(id); };
+  const count = () => -gained();
   const flop = why => { r.tries++; r.why[why] = (r.why[why] || 0) + 1; };
-  let falls = 0;
-  for (let go = 0; go < 40 && !win; go++){
+  let falls = 0; const shut = new Set();        // shut: this food was no use while the doors stood like that
+  for (let go = 0; go < 90 && r.tries < 26 && !win; go++){
     const before = count(), led = guide && R() < CHILD.follows, miss = new Set();
     if (led) r.helped = true;
     let goal = null, spot, near;
     const see = { wall: 2 + 10 * R(), margin: led ? 14 : span(CHILD.margin), miss, wary, round };
     if (L.dark && !led) for (const b of [...L.blockers, ...G.gates]) if (Math.min(Math.abs(b.x - SHOULDER.x), Math.abs(b.x + b.w - SHOULDER.x)) > 200 && R() > CHILD.seesDark && !failed.has(b)) miss.add(b);
-    if (led){ const w = findRoute(SHOULDER); if (w) goal = w.goal; }
+    if (led){ const w = helpWay(); if (w) goal = w.goal; }
     if (!goal){
       const ideas = [];
       const left = G.treats.filter(o => !o.got), sumTreats = L.sum && R() < CHILD.sums ? any(picks(left, L.sum - total(G.treats.filter(o => o.got)))) : null;
@@ -149,10 +151,10 @@ function childPlay(k, i, seed){
         ideas.push([o, 640 - dist(o.x, o.y, SHOULDER.x, SHOULDER.y) * .6]);
       }
       if (!ideas.some(q => !q[2]) && G.things.some(o => o.k === 'btn' || o.k === 'clock')){           // nothing within reach: a button?
-        const w = R() < CHILD.figures ? findRoute(SHOULDER) : null, all = G.things.filter(o => (o.k === 'btn' || o.k === 'clock') && reached(o, o, 40));
+        const w = R() < CHILD.figures ? helpWay() : null, all = G.things.filter(o => (o.k === 'btn' || o.k === 'clock') && reached(o, o, 40));
         const o = w && (w.goal.k === 'btn' || w.goal.k === 'clock') ? w.goal : any(all); if (o) ideas.push([o, 860]);
       }
-      const fresh = ideas.filter(([o]) => !((failed.get(o) || 0) > 0 && R() < CHILD.remembers));
+      const fresh = ideas.filter(([o]) => !(((failed.get(o) || 0) > 0 || shut.has(doors() + G.things.indexOf(o))) && R() < CHILD.remembers));
       const pick = (fresh.length ? fresh : ideas).map(q => [q, q[1] + 130 * gauss()]).sort((a, b) => b[1] - a[1])[0];
       if (!pick){ pass(1); continue; }
       goal = pick[0][0];
@@ -174,14 +176,17 @@ function childPlay(k, i, seed){
     let holding = held;
     if (arm.mode === 'extend' && goal.k === 'clock' && G.presses > presses){     // quick, before the door shuts
       pass(reactTime() * .6);
-      const next = [...G.treats.filter(o => !L.sum || !sumT(o)), ...G.things.filter(o => o.k === 'key' || o.k === 'gem' || o.k === 'item' && ready(o))].filter(o => !o.got).map(o => [o, childWay(hand(), ...spotOf(o), see)]).filter(q => q[1]);
+      const next = [...G.treats.filter(o => !L.sum || !sumT(o)), ...G.things.filter(o => o.k === 'key' || o.k === 'gem' || o.k === 'item' && ready(o) && (wanted(o) || R() < CHILD.wrongFood))].filter(o => !o.got).map(o => [o, childWay(hand(), ...spotOf(o), see)]).filter(q => q[1]);
       const p = next.sort((a, b) => wayLen(a[1]) - wayLen(b[1]))[0];
       if (p){ res = childDrag(p[1], speed * 1.15, { ...see, goal: p[0] }, led, r); holding = held; }
     }
     if (arm.mode === 'extend' && held){                       // food in the hand: who gets it?
       if (!wanted(held) && R() < CHILD.remembers) wrong.add(held);
       pass(reactTime());
-      for (let n = 0; n < 2 && held && arm.mode === 'extend'; n++){
+      const stay = held;
+      if (held && wanted(held) && G.things.some(o => o.k === 'btn') && !eaters().some(e => wishes(e).includes(held.t) && childWay(hand(), feedSpot(e), feedR(e) - 6, see)) && R() < CHILD.figures){      // past a button with it?
+        const w = findRoute(hand()); if (w && w.goal.k === 'btn'){ res = childDrag(w.pts, speed, { ...see, goal: w.goal }, led, r); pass(reactTime()); } }
+      for (let n = 0; n < 2 && held === stay && held && arm.mode === 'extend'; n++){
         const es = eaters().filter(e => wishes(e).length), right = held.n && R() < CHILD.sums ? mayFeed(held) : es.filter(e => wishes(e).includes(held.t));
         const e = right.length ? right[0] : es[0]; if (!e) break;
         if (!right.length) miss.add(e);
@@ -201,6 +206,7 @@ function childPlay(k, i, seed){
     lift(); if (!win) homeAgain();
     const bump = G.falls > falls; falls = G.falls;          // a bump sends the whole level back, whatever this go had brought
     if (bump && G.awakeT0) r.knowsBell = true;
+    if (!bump && !got && holding) shut.add(doors() + G.things.indexOf(goal));
     if (bump || !got || G.wrongs > wrongs){ flop(bump ? bumped() : G.wrongs > wrongs ? 'wrong' : res || (holding ? 'food' : 'stuck')); if (!bump) failed.set(goal, (failed.get(goal) || 0) + 1); for (const b of [...miss, 'way']) if (R() < CHILD.remembers) failed.set(b, 1); }
     else { failed.clear(); }
     if (!win) pass((bump ? .5 : .2) + chooseTime());
@@ -258,7 +264,7 @@ function childTrail(i, seed){
   start('s', i); const g = G.grid, r = { tries: 1, helped: false, win: false, why: {} }, bad = new Map(); let undo = 0, show = [];
   const id = () => g.path.map(c => g.cells.indexOf(c)).join();
   const back = n => { for (const c of g.path.splice(Math.max(1, g.path.length - n))) c.on = false; };
-  for (let n = 0; n < 900 && r.tries < 40; n++){
+  for (let n = 0; n < 900 && r.tries < 26; n++){
     if (!starsLeft(g)){ r.win = true; break; }
     const end = g.path[g.path.length - 1], open = waysOn(g);
     if (show.length){ const c = show.shift(); if (open.includes(c)){ c.on = true; g.path.push(c); continue; } show = []; }
@@ -279,9 +285,12 @@ function childTrail(i, seed){
   }
   return r;
 }
-function childStats(k, i, n){
-  const rs = Array.from({ length: n }, (_, s) => k === 's' ? childTrail(i, s + 1) : childPlay(k, i, s + 1)), tr = rs.map(r => r.tries).sort((a, b) => a - b), why = {};
+function childStats(k, i, n, budget = 12000){
+  const rs = [], t0 = Date.now();              // n children, or as many as fit in the time; at least 8
+  for (let s = 0; s < n && (s < 8 || Date.now() - t0 < budget); s++) rs.push(k === 's' ? childTrail(i, s + 1) : childPlay(k, i, s + 1));
+  n = rs.length;
+  const tr = rs.map(r => r.tries).sort((a, b) => a - b), why = {};
   for (const r of rs) for (const w in r.why) why[w] = (why[w] || 0) + r.why[w];
-  return { mean: tr.reduce((a, b) => a + b, 0) / n, mid: tr[n >> 1], first: tr.filter(x => x === 1).length / n, p80: tr[Math.floor(n * .8)], helped: rs.filter(r => r.helped).length / n, done: rs.filter(r => r.win).length / n,
+  return { n, mean: tr.reduce((a, b) => a + b, 0) / n, mid: tr[n >> 1], first: tr.filter(x => x === 1).length / n, p80: tr[Math.floor(n * .8)], helped: rs.filter(r => r.helped).length / n, done: rs.filter(r => r.win).length / n,
     why: Object.entries(why).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([w, c]) => `${w} ${(c / n).toFixed(1)}`).join(', ') };
 }

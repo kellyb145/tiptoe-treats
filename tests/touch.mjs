@@ -7,12 +7,12 @@ import assert from 'node:assert/strict';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_DIR || 'C:/AI projects/picture-book-maker/app/node_modules/playwright');
 const out = process.argv[2], url = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'index.html')).href;
 const browser = await chromium.launch({ channel: 'chrome' });
-async function open(size, save){
+async function open(size, save, hash = ''){
   const ctx = await browser.newContext({ viewport: size, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   if (save) await ctx.addInitScript(s => { if (!localStorage.getItem('tiptoe-v2')) for (const k in s) localStorage.setItem(k, s[k]); }, save);
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.goto(url);
+  await page.goto(url + hash);
   const cdp = await ctx.newCDPSession(page);
   const send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
   const css = async p => page.evaluate(p => { const r = cv.getBoundingClientRect(); return [r.left + p.x * r.width / W, r.top + p.y * r.height / H]; }, p);
@@ -31,7 +31,8 @@ const tests = {
     const p = await g.page.evaluate(() => ({ c: prog.c.unlocked, s: Object.keys(prog.c.stars).length, m: prog.m.unlocked, a: prog.a.unlocked, avatar }));
     assert.deepEqual(p, { c: 12, s: 3, m: 4, a: 0, avatar: 'girl' });
     await g.shot('1-menu'); await g.page.tap('[data-world=c]'); await g.page.waitForTimeout(100); await g.shot('2-levels');
-    assert.equal(await g.page.locator('.lv:not(.locked)').count(), 13);
+    assert.equal(await g.page.locator('.lv:not(.locked)').count(), 14);           // 13 as before, and the first hard one
+    assert.equal(await g.page.locator('.lv.hard:not(.locked)').count(), 1); assert.equal(await g.page.locator('.lv').count(), 50);
     return g;
   },
   async 'key, door, treat, win, next level, saved'(){
@@ -51,7 +52,7 @@ const tests = {
     const g = await open({ width: 1080, height: 810 });
     await g.page.evaluate(() => start('a', 2));
     await g.drag([{ x: 200, y: 480 }, { x: 573, y: 210 }]);
-    assert.equal(await g.page.evaluate(() => arm.mode), 'fail'); await g.shot('5-bump'); await g.lift();
+    assert.equal(await g.page.evaluate(() => G.falls), 1); await g.shot('5-bump'); await g.lift();
     await g.send('touchStart', [[300, 400]]); await g.page.waitForTimeout(900);
     assert.equal(await g.page.evaluate(() => arm.mode), 'extend');
     await g.send('touchMove', [[330, 420]]); await g.page.waitForTimeout(200);                 // playing, so a palm may not take over
@@ -59,6 +60,23 @@ const tests = {
     await g.send('touchStart', [[330, 420], [900, 700]]); await g.page.waitForTimeout(200);
     assert.ok(Math.abs(await g.page.evaluate(() => hand().x) - before) < 5);
     await g.lift(); return g;
+  },
+  async 'a bump puts the coins and doors back too, then the level still works'(){
+    const g = await open({ width: 1080, height: 810 });
+    await g.page.evaluate(() => { WORLDS.a.list[WORLDS.a.hard] = { scene: 'garden', emoji: 'x', hard: true, treats: [tr('donut', 830, 452, 'table')], haz: [hop(420, 140, 420, 141, 1)], walls: [[620, 0, 26, 340]], blockers: [{ x: 620, y: 0, w: 26, h: 340, kind: 'wall' }], gates: [makes(5, 620, 340, 26, 275)], things: [num(2, 400, 420), num(3, 500, 480)] }; });
+    await g.page.tap('[data-world=a]'); await g.page.locator('.lv.hard').first().tap({ force: true });
+    const got = () => g.page.evaluate(() => G.things.map(o => o.got) + ' ' + G.gates[0].open);
+    await g.drag([{ x: 200, y: 480 }, { x: 400, y: 420 }]); assert.equal(await got(), 'true,false false');
+    await g.drag([{ x: 400, y: 420 }, { x: 420, y: 180 }]); assert.equal(await g.page.evaluate(() => G.falls), 1); await g.lift(); await g.page.waitForTimeout(900);
+    assert.equal(await got(), 'false,false false'); assert.equal(await g.page.evaluate(() => arm.mode), 'idle'); await g.shot('5b-again');
+    await g.drag([{ x: 200, y: 480 }, { x: 400, y: 420 }, { x: 500, y: 480 }, { x: 640, y: 480 }, { x: 820, y: 410 }]); await g.lift(); await g.page.waitForSelector('#winov:not(.hidden)', { timeout: 4000 });
+    assert.equal(await g.page.evaluate(() => { const p = JSON.parse(localStorage['tiptoe-v2']).a; return [p.unlocked, p.stars[WORLDS.a.hard] > 0, canPlay('a', WORLDS.a.hard + 1)].join(); }), '0,true,true'); return g;
+  },
+  async 'every hard level draws, and #all opens every level'(){
+    const g = await open({ width: 1080, height: 810 }, null, '#all');
+    for (const k of 'cmafs'){ await g.page.tap(`[data-world=${k}]`); assert.equal(await g.page.locator('.lv.locked').count(), 0); assert.ok(await g.page.evaluate(() => { const b = document.querySelector('.lv:last-child').getBoundingClientRect(); return b.width >= 44 && b.height >= 44; }), 'buttons too small'); await g.shot(`9-levels-${k}`);
+      await g.page.evaluate(k => { for (let i = WORLDS[k].hard; i < WORLDS[k].list.length; i++){ start(k, i); for (let n = 0; n < 40; n++) update(1 / 60); draw(); } }, k); await g.page.tap('#homeBtn'); await g.page.waitForTimeout(80); if (await g.page.locator('[data-world=c]').isVisible() === false) await g.page.reload(); }
+    return g;
   },
   async 'dragging back pulls the arm in'(){
     const g = await open({ width: 1080, height: 810 });

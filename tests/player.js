@@ -31,11 +31,11 @@ function play(k, i, { v = 650, look = 1, shuffle = 0, max = 60 } = {}){
   for (let n = 0; n < max && !win; n++){
     const way = findRoute(SHOULDER);
     if (!way){ r.stuck = true; break; }
-    const left = () => goalsLeft() + G.things.filter(o => !o.got).length, before = left(), was = G.presses;
+    const left = () => -gained(), before = left(), was = G.presses;
     drag(way.pts, v);
-    if (held && arm.mode === 'extend'){       // carry it on to whoever is hungry
+    for (let q = 0; q < 4 && held && arm.mode === 'extend'; q++){       // carry it on to whoever is hungry, past a button if need be
       const on = findRoute(hand());
-      if (on){ const what = held; r.steps.push(what.t); dragOn(on.pts, v); if (what.got) r.steps.push(name(on.goal)); }
+      if (on){ const what = held; r.steps.push(what.t); dragOn(on.pts, v); if (what.got || on.goal.k) r.steps.push(name(on.goal)); } else break;
     }
     if (way.goal.k === 'clock' && arm.mode === 'extend' && G.presses > was){ r.steps.push('clock'); const on = findRoute(hand()); if (on){ dragOn(on.pts, v, true); if (on.goal.k === 'item' && held){ const f = findRoute(hand()); if (f) dragOn(f.pts, v); } } }
     pass(.12); lift();

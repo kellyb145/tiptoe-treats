@@ -62,6 +62,36 @@ const tests = {
     start('a', 29); const k = G.things.find(o => o.k === 'key'); beginStretch(); held = G.things.find(o => o.k === 'item'); arm.pts.push({ x: k.x, y: k.y }); touchThings(); check(k.got && held, 'key not taken');`,
   'star path: a dead end soon shows how to back up': `
     start('s', 1); const c = G.grid.cells; const go = q => trailTouch(q); go(c[1]); go(c[4]); go(c[3]); check(!c[3].near.some(q => !q.on) && starsLeft(G.grid), 'not a dead end'); wait(6.5); check(guide, 'no help');`,
+  'a bump starts the whole level again, in every world that has bumps': `
+    for (const [k, i] of [['c', 32], ['c', 48], ['m', 25], ['a', 14], ['a', 29], ['a', 44], ['f', 9], ['f', 28]]){
+      start(k, i); const L = cur()[li], name = k + (i + 1); wait(1.3); const look = () => JSON.stringify([G.treats.map(o => o.got), G.things.map(o => o.got), G.gates.map(g => [g.open, g.have.length, g.left]), G.friends.map(f => wishes(f).length), L.haz.map(h => [h.fed, h.x])]);
+      start(k, i); const fresh = look(); wait(2.2);
+      for (const o of [...G.treats.slice(1), ...G.things]) o.got = true; for (const g of G.gates){ g.open = g.want = !g.on; g.openT = 1; } for (const h of L.haz) if (h.type === 'pal') h.fed = true;
+      for (const f of G.friends) f.ate[0] = true; check(look() !== fresh, name + ' nothing was changed'); beginStretch(); arm.pts.push({ x: 300, y: 300 }); doFail(L.haz[0]); check(arm.mode === 'fail', name + ' no bump'); wait(1.6);
+      for (const h of L.haz) h._c = null; check(arm.mode === 'idle', name + ' arm is ' + arm.mode); check(JSON.stringify(JSON.parse(look()).slice(0, 4)) === JSON.stringify(JSON.parse(fresh).slice(0, 4)), name + ' is not back at the start: ' + look()); check(t < 1.6, name + ' the clock ran on'); check(!held && !carried && !win, name + ' something in the hand');
+      check(!L.haz.some(h => h.fed), name + ' an animal is still fed');
+    }`,
+  'the reset is quick and the next go can start at once': `
+    start('a', 2); wait(.3); down(1, 200, 480); slide(1, [200, 480], [573, 210]); check(arm.mode === 'fail', 'no bump'); up(1); let s = 0; while (arm.mode !== 'idle' && s < 3){ update(1 / 60); s += 1 / 60; }
+    check(s < .9, 'took ' + s.toFixed(2) + ' s'); down(1, 200, 480); slide(1, [200, 480], [260, 440]); check(arm.mode === 'extend', 'arm is ' + arm.mode);`,
+  'a bump right after a wrong letter does not leave the arm waiting': `
+    room({ gates: [spell('cat', 640, 330, 26, 285)], things: [tok('c', 520, 150), tok('a', 300, 200), tok('t', 520, 450)] }); start('t', 0); wait(.2); wrongStep([], 300, 200); check(arm.wait, 'not waiting'); freshLevel(); check(!arm.wait, 'still waiting');`,
+  'letters: right order opens, a wrong one puts only the word back': `
+    room({ gates: [spell('cat', 640, 330, 26, 285)], things: [tok('c', 520, 150), tok('a', 300, 200), tok('t', 520, 450), key('y', 800, 200)] }); start('t', 0); const [c, a, tt, k] = G.things, take = o => { resetArm(); beginStretch(); arm.pts.push({ x: o.x, y: o.y }); touchThings(); };
+    take(k); take(c); check(c.got, 'c not taken'); take(tt); check(!c.got && !tt.got && k.got, 'the word did not go back, or the key did'); wait(1.5); take(c); take(a); check(!G.gates[0].want && !G.gates[0].open, 'open too early'); take(tt); wait(.2); check(G.gates[0].open, 'cat does not open the door');`,
+  'sums: any way of making the number opens, one that can not does not': `
+    room({ gates: [makes(9, 640, 330, 26, 285)], things: [num(4, 520, 150), num(5, 300, 200), num(6, 520, 450), num(3, 430, 300), num(8, 300, 350)] }); start('t', 0); const n = G.things, take = o => { resetArm(); beginStretch(); arm.pts.push({ x: o.x, y: o.y }); touchThings(); };
+    take(n[4]); check(!n[4].got, '8 can never make 9 here'); wait(1.5); take(n[3]); take(n[2]); wait(.2); check(G.gates[0].open, '3 + 6'); start('t', 0); take(G.things[0]); take(G.things[1]); wait(.2); check(G.gates[0].open, '4 + 5');`,
+  'a button swaps its doors, a clock door shuts by itself but never on the arm': `
+    room({ gates: [flip(false, 500, 0, 26, 615), flip(true, 700, 0, 26, 615), timed(3, 850, 0, 26, 615)], things: [btn(300, 200), clock(300, 400)] }); start('t', 0); const [b, c] = G.things, take = o => { resetArm(); beginStretch(); arm.pts.push({ x: o.x, y: o.y }); touchThings(); };
+    take(b); resetArm(); arm.mode = 'idle'; wait(.4); check(G.gates[0].open && !G.gates[1].open, 'the doors did not swap'); take(c); resetArm(); arm.mode = 'idle'; wait(1); check(G.gates[2].open, 'clock door shut'); wait(3); check(!G.gates[2].open, 'clock door stayed open');
+    take(c); resetArm(); wait(.3); beginStretch(); arm.pts.push({ x: 863, y: 300 }, { x: 930, y: 300 }); G.gates[2].left = .1; for (let n = 0; n < 30; n++) update(1 / 60); check(G.gates[2].open, 'it shut on the arm');`,
+  'a treat with a bell wakes everyone, a bump lets them sleep again': `
+    room({ treats: [tr('cookie', 400, 230, 'shelf', { bell: true }), tr('donut', 880, 230, 'shelf')], haz: [guard('rusty', 640, 3, 2, 0, 110)] }); start('t', 0); wait(.1); const a = treatCenterOf(G.treats[0]); beginStretch(); arm.pts.push({ x: a.x, y: a.y }); tryGrab(); check(G.awakeT > 0, 'no bell'); wait(2); check(hazState(WORLDS.t.list[0].haz[0]) === 'active', 'still asleep');
+    doFail(WORLDS.t.list[0].haz[0]); wait(1.6); check(!G.awakeT && hazState(WORLDS.t.list[0].haz[0]) === 'safe', 'still awake');`,
+  'the hard levels start open, and the old progress does not change': `
+    prog.a = { unlocked: 3, stars: { 0: 3, 1: 2 } }; for (const k of 'cmafs'){ const h = WORLDS[k].hard; check(h > 0 && WORLDS[k].list.length === h + 20, k + ' has no 20 hard levels'); check(canPlay(k, h) && !canPlay(k, h + 1), k + ' opens wrongly'); check(WORLDS[k].list.every((l, i) => !!l.hard === i >= h), k + ' marks'); }
+    check(canPlay('a', 3) && !canPlay('a', 4), 'old levels opened'); prog.a.stars[30] = 3; check(canPlay('a', 31), 'the second hard level stays shut');`,
   'sharpness: keeps the last step that helped, goes back when none did': `
     const feed = ms => { for (let n = 0; n < 90; n++) watchSpeed(ms); };
     const again = () => { Object.assign(speed, { n: 0, sum: 0, before: 0, off: false }); quality = 1; };
