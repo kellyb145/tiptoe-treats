@@ -4,9 +4,8 @@
    WHAT THIS IS WORTH: it compares levels with each other (is 9 harder than 8?). It does not know how hard a level
    feels to a real child. Only a real child can show that; when one plays, change the guesses below to match.
 
-   A "try" is a go that got nowhere: a bump, a locked door, food nobody wanted, or giving up half way.
-   Goes that bring something (a key, a gem, a treat home) are not counted, so long levels are not hard just for being long.
-   One exception: when he goes on with the same finger after a key and then bumps, that bump counts.
+   A "try" is a bump (which starts the whole level again) or a go that got nowhere: a locked door, food nobody wanted,
+   a wrong letter or number, or giving up half way. Goes that bring something are not counted.
    tries = 1 + the goes that got nowhere. On the star path a try is a dead end; backing up before one is not counted.
 
    KNOWN GAPS: he learns about bugs, dogs and grown-ups inside a level only, so late levels may be easier than shown for a
@@ -15,33 +14,31 @@
 
    1000 game units are about 205 mm on a 10.2 inch iPad, so 5 units are about 1 mm. */
 const CHILD = {
-  /* EVERY NUMBER HERE IS A GUESS, and so are the smaller ones inside the code below (how he ranks what to fetch, how far
-     ahead he looks, how long he waits). The four times come from a web search summary of one table for ages 4 to 6;
-     the page itself could not be opened to check, so do not call them measured. The rest is judgement,
-     set before any level was tuned and not changed afterwards to make a level look right.
-     (Corrected while tuning: he goes round food he knows is wrong, he sees a dog or grown-up who is already awake, and
-     going on with the same finger only counts as a try when it ends in a bump.) */
-  react: .43, reactSd: .15,         // seconds before he answers something he sees
-  choose: 1.09, chooseSd: .31,      // seconds to pick one of a few things
-  speed: [330, 620],                // finger speed, units a second
-  shake: 13,                        // how far the finger strays from where he wants it (about 2.5 mm)
-  margin: [2, 20],                  // room he leaves beside things that bump, on top of touching them
-  waits: .35,                       // chance he waits for something that moves, before it has bumped him
-  learns: .3,                       // how much that chance grows with every bump
-  retreat: .5,                      // chance he pulls back when a dog stirs, before he has been barked at
-  rush: .55,                        // chance he goes straight for the treat although a new kind of thing is in the way
+  /* EVERY NUMBER HERE IS A GUESS. They were set before any level was tuned and are not changed to make a level look right.
+     First version (December 2026): a careless beginner. Real play then went far better than it said, so the second version
+     below is a practised player: steadier, looks before he goes, waits for things that move. Old and new levels are
+     always compared with the same version. */
+  react: .38, reactSd: .12,         // seconds before he answers something he sees
+  choose: .9, chooseSd: .3,         // seconds to pick one of a few things
+  speed: [400, 720],                // finger speed, units a second
+  shake: 10,                        // how far the finger strays from where he wants it (about 2 mm)
+  margin: [6, 22],                  // room he leaves beside things that bump, on top of touching them
+  waits: .7,                        // chance he waits for something that moves, before it has bumped him
+  learns: .2,                       // how much that chance grows with every bump
+  retreat: .75,                     // chance he pulls back when a dog stirs, before he has been barked at
+  rush: .25,                        // chance he goes straight for the treat although a new kind of thing is in the way
   used: .6,                         // that chance shrinks to this part with every earlier level that had the same idea
-  rushLeast: .12,                   // but never below this
-  spots: .5,                        // chance he sees that a key or gem is shut in
-  wrongFood: .4,                    // chance he does not look at the bubble before he picks food up
-  remembers: .75,                   // chance he does not repeat an idea that just failed
+  rushLeast: .05,                   // but never below this
+  spots: .8,                        // chance he sees that something is shut in
+  wrongFood: .15,                   // chance he does not look at the bubble before he picks food up
+  remembers: .9,                    // chance he does not repeat an idea that just failed
   goesOn: .4,                       // chance he keeps his finger down after a key or gem
   follows: .85,                     // chance he follows the firefly
-  seesDark: .5,                     // chance he notices a wall far from the light
-  misled: .35,                      // how fast the chance grows that he heads the wrong way first, when the real way is a long way round
-  givesUp: .35,                     // chance he lets go when a wall stops him; otherwise he looks for another way from there
-  avoids: .5,                       // star path: chance he sees that a pad would leave a star on its own
-  straight: .5,                     // star path: chance he just goes straight on
+  seesDark: .75,                    // chance he notices a wall far from the light
+  misled: .15,                      // how fast the chance grows that he heads the wrong way first, when the real way is a long way round
+  givesUp: .2,                      // chance he lets go when a wall stops him; otherwise he looks for another way from there
+  avoids: .75,                      // star path: chance he sees that a pad would leave a star on its own
+  straight: .4,                     // star path: chance he just goes straight on
 };
 let kidSeed = 1;
 const R = () => { kidSeed = (kidSeed * 48271) % 2147483647; return kidSeed / 2147483647; };
@@ -114,7 +111,8 @@ function childPlay(k, i, seed){
   const reached = (o, spot, near) => !!childWay(SHOULDER, spot, near, { wall: 2, margin: 0, miss: new Set(), wary: new Map(), round: [] });
   const count = () => goalsLeft() + G.things.filter(o => !o.got).length + G.gates.filter(g => !g.open).length;
   const flop = why => { r.tries++; r.why[why] = (r.why[why] || 0) + 1; };
-  for (let go = 0; go < 30 && !win; go++){
+  let falls = 0;
+  for (let go = 0; go < 40 && !win; go++){
     const before = count(), led = guide && R() < CHILD.follows, miss = new Set();
     if (led) r.helped = true;
     let goal = null, spot, near;
@@ -167,15 +165,15 @@ function childPlay(k, i, seed){
     } else if (arm.mode === 'extend' && count() < before && !G.grid && R() < CHILD.goesOn && !led){   // on to the next without letting go
       const next = [...G.treats, ...G.things].filter(o => !o.got && childWay(hand(), spotOf(o)[0], spotOf(o)[1], see));
       if (next.length){ pass(reactTime()); const o = next[Math.floor(R() * next.length)], was = count(); res = childDrag(childWay(hand(), ...spotOf(o), see), speed, see, led, r);
-        if (arm.mode === 'fail'){ bumped(); flop('second'); } }
+      }
     }
-    function bumped(){ r.bumps++; const h = L.haz.find(h => h.react > .5); if (h){ wary.set(h, (wary.get(h) || 0) + 1); if ((h.type === 'bug' || h.type === 'dog' || h.type === 'parent') && R() < .5) round.add(h); return h.type; } return 'bump'; }
+    function bumped(){ r.bumps++; const h = G.hitBy; if (h){ wary.set(h, (wary.get(h) || 0) + 1); if ((h.type === 'bug' || h.type === 'dog' || h.type === 'parent') && R() < .5) round.add(h); return h.type; } return 'bump'; }
     pass(.1);
-    const bump = arm.mode === 'fail', got = count() < before || arm.mode === 'grabbed' || arm.mode === 'cheer' || win;
-    if (!got){ flop(bump ? bumped() : res || (holding ? 'food' : 'stuck')); failed.set(goal, (failed.get(goal) || 0) + 1); for (const b of [...miss, 'way']) if (R() < CHILD.remembers) failed.set(b, 1); }
+    const got = count() < before || arm.mode === 'grabbed' || arm.mode === 'cheer' || win;
+    lift(); if (!win) homeAgain();
+    const bump = G.falls > falls; falls = G.falls;          // a bump sends the whole level back, whatever this go had brought
+    if (bump || !got){ flop(bump ? bumped() : res || (holding ? 'food' : 'stuck')); if (!bump) failed.set(goal, (failed.get(goal) || 0) + 1); for (const b of [...miss, 'way']) if (R() < CHILD.remembers) failed.set(b, 1); }
     else { failed.clear(); }
-    lift();
-    if (!win){ const mid = arm.mode === 'grabbed'; homeAgain(); if (mid && !win && L.haz.some(h => h.react > .5) && !G.treats.some(o => o === goal && o.got)){ flop(bumped()); } }
     if (!win) pass((bump ? .5 : .2) + chooseTime());
   }
   r.win = win; r.secs = t; return r;
