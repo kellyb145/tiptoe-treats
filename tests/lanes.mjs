@@ -22,11 +22,15 @@ g.run(`function lane(k, i){
   const bins = Array.from({ length: 401 }, () => []); bins[400].push(s);
   for (let b = 400; b > 0; b--) while (bins[b].length){ const n = bins[b].pop(); if (done[n]) continue; done[n] = 1;
     for (const m of [n - 1, n + 1, n - nx, n + nx]){ if (m < 0 || m >= N || done[m] || Math.abs(m % nx - n % nx) > 1) continue; const v = Math.min(best[n], room[m]); if (v > best[m]){ best[m] = v; if (v > 0) bins[Math.min(b, Math.max(1, Math.ceil(v)))].push(m); } } }
-  const goals = [...(G.treats || []).map(o => [o.type, treatCenterOf(o), 50]), ...G.things.map(o => [o.t || o.k + (o.c || ''), o, 44]), ...eaters().map(o => ['feed ' + o.who, feedSpot(o), feedR(o) - 4])];
+  const goals = [...(G.treats || []).map(o => [o.type, treatCenterOf(o), 50]), ...G.things.map(o => [o.t || o.k + (o.c || o.v || o.n || ''), o, 44]), ...eaters().map(o => ['feed ' + o.who, feedSpot(o), feedR(o) - 4])];
   let low = [1e3, ''];
   for (const [name, c, r] of goals){ let v = 0; for (let n = 0; n < N; n++) if (best[n] > v && dist((n % nx) * C, Math.floor(n / nx) * C, c.x, c.y) < r) v = best[n]; if (v < low[0]) low = [Math.round(v), name]; }
   return low; }`);
 let bad = 0;
-for (const k of process.argv[2] || 'af') for (let i = 0; i < g.run(`WORLDS.${k}.list.length`); i++){ const [room, at] = g.run(`lane('${k}', ${i})`), ok = room >= MIN; if (!ok) bad++;
+const jobs = [];
+for (const part of (process.argv[2] || 'af').split(',')){ const m = part.match(/^(\w)(\d+)(?:-(\d+))?$/);
+  if (m) for (let i = +m[2]; i <= +(m[3] || m[2]); i++) jobs.push([m[1], i - 1]);
+  else for (const k of part) for (let i = 0; i < g.run(`WORLDS.${k}.list.length`); i++) jobs.push([k, i]); }
+for (const [k, i] of jobs){ const [room, at] = g.run(`lane('${k}', ${i})`), ok = room >= MIN; if (!ok) bad++;
   console.log(`${k}${String(i + 1).padStart(2, '0')} ${ok ? 'ok    ' : 'NARROW'} ${String(room).padStart(4)}  on the way to: ${at}`); }
 console.log(bad ? `${bad} levels have a lane under ${MIN}` : `every lane has ${MIN} or more`); process.exit(bad ? 1 : 0);

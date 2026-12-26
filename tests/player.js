@@ -5,6 +5,7 @@ const lift = () => endPtr({ pointerId: 1 });
 const pass = s => { for (let n = Math.ceil(s / DT); n > 0 && !win; n--) update(DT); };
 const homeAgain = () => { for (let n = 0; n < 400 && !win && arm.mode !== 'idle'; n++) update(DT); };
 /* one drag along pts at a child's speed; returns true when something new happened */
+let LONG = 0;                                  // the longest arm so far, as a part of what the level allows
 function drag(pts, v){
   touch('pointerdown', pts[0].x, pts[0].y);
   let i = 1, p = { ...pts[0] };
@@ -14,7 +15,7 @@ function drag(pts, v){
       const d = dist(p.x, p.y, pts[i].x, pts[i].y);
       if (d <= go){ p = { ...pts[i++] }; go -= d; } else { p.x += (pts[i].x - p.x) * go / d; p.y += (pts[i].y - p.y) * go / d; go = 0; }
     }
-    touch('pointermove', p.x, p.y); update(DT);
+    touch('pointermove', p.x, p.y); update(DT); LONG = Math.max(LONG, arm.len / cur()[li].armMax);
     if (arm.mode === 'fail' || arm.mode === 'grabbed') break;
   }
 }
@@ -24,31 +25,32 @@ function play(k, i, { v = 650, look = 1, shuffle = 0, max = 60 } = {}){
   const keep = L.things;
   if (shuffle && keep) L.things = keep.map((o, n) => [rnd(shuffle * 31 + n * 7), o]).sort((a, b) => a[0] - b[0]).map(a => a[1]);
   start(k, i);
-  const r = { win: false, bumps: 0, steps: [], secs: 0 };
-  const name = o => o.k === 'key' ? 'key-' + o.c : o.k === 'gem' ? 'gem' : o.k === 'item' ? o.t : o.who ? 'feed-' + o.who : o.type;
-  pass(look);
+  const r = { win: false, bumps: 0, long: 0, steps: [], secs: 0 };
+  const name = o => o.k === 'key' ? 'key-' + o.c : o.k === 'gem' ? 'gem' : o.k === 'item' ? o.t + (o.n || '') : o.k === 'tok' ? o.v : o.k === 'num' ? '+' + o.n : o.k === 'btn' ? 'button' + o.s : o.k === 'clock' ? 'clock' : o.who ? 'feed-' + o.who : o.type;
+  LONG = 0; pass(look);
   for (let n = 0; n < max && !win; n++){
     const way = findRoute(SHOULDER);
     if (!way){ r.stuck = true; break; }
-    const left = () => goalsLeft() + G.things.filter(o => !o.got).length, before = left();
+    const left = () => goalsLeft() + G.things.filter(o => !o.got).length, before = left(), was = G.presses;
     drag(way.pts, v);
     if (held && arm.mode === 'extend'){       // carry it on to whoever is hungry
       const on = findRoute(hand());
       if (on){ const what = held; r.steps.push(what.t); dragOn(on.pts, v); if (what.got) r.steps.push(name(on.goal)); }
     }
+    if (way.goal.k === 'clock' && arm.mode === 'extend' && G.presses > was){ r.steps.push('clock'); const on = findRoute(hand()); if (on){ dragOn(on.pts, v, true); if (on.goal.k === 'item' && held){ const f = findRoute(hand()); if (f) dragOn(f.pts, v); } } }
     pass(.12); lift();
     const bumped = arm.mode === 'fail';
     homeAgain();
-    if (left() < before){ if (way.goal.k !== 'item') r.steps.push(name(way.goal)); }
+    if (left() < before || (G.presses > was && way.goal.k !== 'clock')){ if (way.goal.k !== 'item' && way.goal.k !== 'clock') r.steps.push(name(way.goal)); }
     else { r.bumps++; }
     if (!win) pass(bumped ? .3 + (n * .37) % 3.3 : .3 + (n * .61) % 2.9);
   }
-  r.win = win; r.secs = +t.toFixed(1); L.things = keep;
+  r.long = +LONG.toFixed(2); r.win = win; r.secs = +t.toFixed(1); L.things = keep;
   return r;
 }
-function dragOn(pts, v){
+function dragOn(pts, v, free){
   let i = 0, p = { ...hand() };
-  while (i < pts.length && !win && arm.mode === 'extend' && held){
+  while (i < pts.length && !win && arm.mode === 'extend' && (held || free)){
     let go = v * DT;
     while (go > 0 && i < pts.length){
       const d = dist(p.x, p.y, pts[i].x, pts[i].y);
@@ -88,8 +90,8 @@ function playTrail(i){
   let ok = 0; const N = 1500;
   const g = makeGrid(TRAILS[i]);
   for (let n = 0; n < N; n++){
-    const on = new Set(g.path); let c = g.path[0], left = g.cells.filter(q => q.star).length;
-    for (;;){ const f = c.near.filter(q => !on.has(q)); if (!f.length) break; c = f[Math.floor(rnd(n * 97 + on.size * 13 + i) * f.length)]; on.add(c); if (c.star && !--left){ ok++; break; } }
+    const on = new Set(g.path); let c = g.path[0], left = g.cells.filter(q => q.star).length, ord = 0, sum = 0;
+    for (;;){ const f = c.near.filter(q => !on.has(q) && stepOk(g, q, ord, sum)); if (!f.length) break; c = f[Math.floor(rnd(n * 97 + on.size * 13 + i) * f.length)]; on.add(c); if (c.ord) ord++; sum += c.n; if (c.star && !--left){ ok++; break; } }
   }
   return { win, stars: g.cells.filter(q => q.star).length, luck: ok / N };
 }

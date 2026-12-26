@@ -48,6 +48,8 @@ h1{margin:0;font-size:2.5em;line-height:1.1;color:#ff5f8f;text-shadow:.05em .05e
 .grid.few{grid-template-columns:repeat(5,1fr);gap:1em;width:78%}
 .lv{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.05em;height:5em;border-radius:.7em}
 .few .lv{height:6em;font-size:1.15em}
+.many{gap:.5em}.many .lv{height:3.85em}.many .lv .em{font-size:1.65em}.many .lv .num{font-size:.8em}
+.lv.hard{background:#efe2ff;border-color:#6a3fb5;box-shadow:0 .18em 0 #6a3fb5}
 .lv .em{font-size:1.9em;line-height:1.15}.lv .num{font-size:.86em;font-weight:700;color:#6b5a66}
 .lv .st{position:absolute;top:-.4em;right:-.3em;font-size:1em}
 .lv.locked{filter:grayscale(1);opacity:.45;cursor:default}
@@ -135,7 +137,7 @@ const LEVELS = [
  {scene:'bedroom',emoji:'🍬',treat:{type:'candy',x:790,y:452,stand:'table'},haz:[{type:'parent',x:480,y:615,who:'dad',safe:2.6,warn:.7,active:2.6},{type:'dog',x:740,y:615,who:'rusty',safe:3.4,warn:.8,active:2.6,off:1.5,r:125},{type:'bug',x1:340,y1:225,x2:340,y2:575,speed:120}],blockers:[]},
  {scene:'kitchen',emoji:'🍪',treat:{type:'cookie',x:815,y:232,stand:'shelf'},haz:[{type:'parent',x:400,y:615,who:'mom',safe:2.8,warn:.7,active:2.5,r:135},{type:'parent',x:620,y:615,who:'dad',safe:2.8,warn:.7,active:2.5,r:135},{type:'pot',x:790,y:480}],blockers:[{x:380,y:0,w:240,h:360,kind:'cabinet'}]},
  {scene:'living', emoji:'🍭',treat:{type:'lolly',x:830,y:262,stand:'shelf'},haz:[{type:'bug',x1:500,y1:225,x2:500,y2:575,speed:135},{type:'bug',x1:650,y1:575,x2:650,y2:225,speed:135},{type:'dog',x:830,y:615,who:'ruby',safe:3.2,warn:.8,active:2.4,r:130}],blockers:[]},
- {scene:'bedroom',emoji:'🦈',treat:{type:'whale',x:860,y:556,stand:'basket'},haz:[{type:'bug',x1:340,y1:225,x2:340,y2:575,speed:125},{type:'dog',x:500,y:615,who:'rusty',safe:3.6,warn:.8,active:2.4,r:115},{type:'dog',x:760,y:615,who:'ruby',safe:4,warn:.8,active:2.4,off:2,r:120}],blockers:[]},
+ {scene:'bedroom',emoji:'🦈',treat:{type:'whale',x:860,y:556,stand:'basket'},haz:[{type:'bug',x1:340,y1:225,x2:340,y2:575,speed:125},{type:'dog',x:500,y:615,who:'rusty',safe:3.6,warn:.8,active:2.4,r:115},{type:'dog',x:760,y:615,who:'ruby',safe:4,warn:.8,active:2.4,off:1,r:112}],blockers:[]},
  {scene:'kitchen',emoji:'🏆',treat:{type:'rainbow',x:900,y:556,stand:'basket'},haz:[{type:'parent',x:350,y:615,who:'mom',safe:3,warn:.8,active:2.4,r:120},{type:'parent',x:560,y:615,who:'dad',safe:3.2,warn:.8,active:2.4,off:1.8,r:120},{type:'dog',x:810,y:615,who:'ruby',safe:3.8,warn:.8,active:2.2,off:3,r:118},{type:'bug',x1:690,y1:180,x2:690,y2:380,speed:80}],blockers:[{x:430,y:0,w:210,h:330,kind:'cabinet'}]},
  /* ----- levels 21-30: harder — tighter windows, more guards, faster hoppers ----- */
  {scene:'kitchen',emoji:'🧁',treat:{type:'cupcake',x:800,y:452,stand:'table'},haz:[{type:'parent',x:430,y:615,who:'mom',safe:2.8,warn:.7,active:2.4,r:120},{type:'parent',x:640,y:615,who:'dad',safe:2.8,warn:.7,active:2.4,off:1.8,r:120},{type:'bug',x1:885,y1:210,x2:885,y2:470,speed:135}],blockers:[]},
@@ -183,7 +185,24 @@ const key = (c, x, y) => ({ k: 'key', c, x, y }), gem = (x, y) => ({ k: 'gem', x
 const gate = (c, x, y, w, h) => ({ c, x, y, w, h });
 const pal = (who, wants, x, y, r) => ({ type: 'pal', who, wants, x, y, r: r || 100 });
 const hop = (x1, y1, x2, y2, speed) => ({ type: 'bug', x1, y1, x2, y2, speed });
-const tr = (type, x, y, stand) => ({ type, x, y, stand });
+const tr = (type, x, y, stand, more) => ({ type, x, y, stand, ...more });
+/* Puzzle parts (the harder levels use these):
+   spell / count: a door that opens when the blocks are touched in the right order. show: how many are shown on the board, the rest are blank.
+   makes: a door that opens when the coins picked up make exactly n.      num, tok: a coin with a number, a block with a letter or number.
+   flip: a door that a button (btn) opens and shuts; on = open at the start; s = 1 or 2, which button.
+   timed: a door that a clock opens for a few seconds. An arm in a doorway holds the door.
+   treats: { n } is a number tag, the level's sum says what the treats taken must make; { bell } wakes every guard for good.
+   plate: n pieces of food; eats: a friend who wants exactly that many; reads: a friend whose bubble shows words.
+   after: a present that opens when that friend has eaten.    meter: true shows how much stretch is left (armMax).      */
+const tok = (v, x, y) => ({ k: 'tok', v: String(v), x, y }), num = (n, x, y) => ({ k: 'num', n, x, y });
+const btn = (x, y, s) => ({ k: 'btn', s: s || 1, x, y }), clock = (x, y) => ({ k: 'clock', x, y });
+const spell = (word, x, y, w, h, more) => ({ c: 'seq', word, seq: [...word], x, y, w, h, show: 0, ...more });
+const count = (list, x, y, w, h, more) => ({ c: 'seq', seq: list.map(String), x, y, w, h, show: list.length, ...more });
+const makes = (n, x, y, w, h) => ({ c: 'sum', n, x, y, w, h });
+const flip = (on, x, y, w, h, s) => ({ c: 'flip', on, s: s || 1, x, y, w, h }), timed = (secs, x, y, w, h) => ({ c: 'clock', secs, x, y, w, h });
+const plate = (t, n, x, y) => ({ k: 'item', t, n, x, y }), after = (who, thing) => ({ ...thing, after: who });
+const eats = (who, x, y, food, total) => ({ who, x, y, food, total, wants: [] }), reads = (who, x, y, ...wants) => ({ who, x, y, wants, read: true });
+const HARD = { c: [], m: [], a: [], f: [], s: [] };          // the harder levels, added behind the others below
 const ADVENTURE = [
  /* ----- garden: find the key ----- */
  {scene:'garden',emoji:'🔑',treats:[tr('donut',820,452,'table')],haz:[],walls:[[620,0,26,340]],gates:[gate('y',620,340,26,275)],things:[key('y',410,300)]},
@@ -252,8 +271,9 @@ const TRAILS = [
  {scene:'sky',emoji:'🪁',rows:['  ...','..* *','S*...','*.  .','*..**']},
  {scene:'sky',emoji:'🌟',rows:[' . *..','*.*. *','* .. *','..*.*.','S*... ']},
 ];
-for (const L of [...ADVENTURE, ...FRIENDS, ...TRAILS]){
-  L.haz = L.haz || []; L.armMax = 4200;
+/*HARD*/
+for (const L of [...ADVENTURE, ...FRIENDS, ...TRAILS, ...Object.values(HARD).flat()]){
+  L.haz = L.haz || []; L.armMax = L.armMax || 4200;
   L.blockers = (L.walls || []).map(([x, y, w, h]) => ({ x, y, w, h, kind: 'wall' }))
     .concat((L.cabinets || []).map(([x, y, w, h]) => ({ x, y, w, h, kind: 'cabinet' })));
 }
@@ -266,12 +286,16 @@ const WORLDS = {
   f: { name: 'Friends', icon: '🐰', list: FRIENDS, word: 'Friends' },
   s: { name: 'Star Path', icon: '⭐', list: TRAILS, word: 'Stars' },
 };
+for (const k in WORLDS){ const w = WORLDS[k]; w.hard = w.list.length; for (const L of HARD[k]) L.hard = true; w.list.push(...HARD[k]); }   // w.hard: where the harder ones begin
 const prog = {};
+const TRY_ALL = /all/.test((window.location && window.location.hash) || '');       // index.html#all opens every level, for trying them out
+/* The harder levels have a door of their own: their first one is always open, the others open one by one. */
+const canPlay = (k, i) => TRY_ALL || !!prog[k].stars[i] || (i < WORLDS[k].hard ? i <= prog[k].unlocked : i === WORLDS[k].hard || !!prog[k].stars[i - 1]);
 for (const k in WORLDS) prog[k] = { unlocked: 0, stars: {} };
 function loadWorld(k, o){                     // a damaged save must never stop the game from opening
   if (!o || typeof o !== 'object') return;
   const n = Math.floor(Number(o.unlocked));
-  if (n > 0) prog[k].unlocked = Math.min(n, WORLDS[k].list.length - 1);
+  if (n > 0) prog[k].unlocked = Math.min(n, WORLDS[k].hard - 1);
   if (o.stars && typeof o.stars === 'object') prog[k].stars = o.stars;
 }
 try {
@@ -318,6 +342,20 @@ const sndDoor  = () => { tone(180, 320, .3, 'triangle', .26); tone(523, 784, .2,
 const sndLocked = () => { tone(240, 200, .07, 'triangle', .22); tone(240, 200, .07, 'triangle', .22, .1); };
 const sndMunch = () => [0, .11, .22].forEach(w => tone(330, 170, .08, 'triangle', .28, w));
 const sndNope  = () => { tone(360, 300, .12, 'sine', .22); tone(300, 250, .16, 'sine', .22, .14); };
+const sndPress = () => { tone(260, 420, .1, 'triangle', .28); tone(420, 300, .08, 'triangle', .2, .09); };
+const sndTick  = () => tone(1100, 1000, .04, 'square', .07);
+const sndBell  = () => { tone(1760, 1700, .5, 'sine', .26); tone(2640, 2600, .35, 'sine', .14, .02); };
+/* the device's own voice reads numbers, letters and words aloud; without one the picture on the board is enough */
+function say(txt){
+  const V = window.speechSynthesis;
+  if (muted || !V || !txt) return;
+  try {
+    V.cancel();
+    const u = new SpeechSynthesisUtterance(txt); u.lang = 'en-US'; u.rate = .85;
+    const v = V.getVoices().filter(v => /^en/i.test(v.lang) && v.localService); u.voice = v.find(q => /US/.test(q.lang)) || v[0] || null;
+    V.speak(u);
+  } catch (e) {}
+}
 const NOTES = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568];
 const sndNote  = n => { const f = NOTES[n % NOTES.length]; tone(f, f, .22, 'sine', .22); };
 
@@ -372,6 +410,7 @@ function hazState(h){
   if (STATIC[h.type] || h.type === 'bug') return 'active';
   const total = h.safe + h.warn + h.active;
   const ph = (t + (h.off || 0)) % total;
+  if (ph < h.safe + h.warn && G && G.awakeT) return t < G.awakeT ? 'warn' : 'active';      // a bell rang: awake for good
   return ph < h.safe ? 'safe' : ph < h.safe + h.warn ? 'warn' : 'active';
 }
 function hazCircle(h){
@@ -515,7 +554,8 @@ function tryGrab(){
     const c = treatCenterOf(tr);
     if (dist(hp.x, hp.y, c.x, c.y) < GRAB_R && clearLine(hp, c)){
       carried = tr; held = null; arm.mode = 'grabbed';
-      sndPop(); setMood('grin', 2);
+      if (tr.bell){ sndBell(); if (!G.awakeT) G.awakeT = t + 1.2; } else sndPop();
+      setMood('grin', 2);
       burst(c.x, c.y, 14, ['#ffd166', '#ff8fb5', '#8fd3f7']);
       return;
     }
@@ -523,18 +563,84 @@ function tryGrab(){
 }
 
 /* ---------------- keys, gems, doors, food, friends ---------------- */
-const isOpen = g => !G.things.some(o => !o.got && (g.c === 'gem' ? o.k === 'gem' : o.k === 'key' && o.c === g.c));
+const total = list => list.reduce((n, o) => n + o.n, 0);
+const isOpen = g => g.c === 'seq' ? g.have.length === g.seq.length : g.c === 'sum' ? total(g.have) === g.n : g.c !== 'flip' && g.c !== 'clock'
+  && !G.things.some(o => !o.got && (g.c === 'gem' ? o.k === 'gem' : o.k === 'key' && o.c === g.c));
 function openGates(){
   for (const g of G.gates) if (!g.open && isOpen(g)){
-    g.open = true; g.openT = 0; sndDoor();
+    g.open = true; g.openT = 0; sndDoor(); say(g.word);
+    for (const o of G.things) if (partOf(o) === g) o.got = true;         // spare blocks and coins are gone with the door
     burst(g.x + g.w / 2, g.y + g.h / 2, 18, ['#ffd166', '#fff', '#8fd3f7']);
   }
 }
 const feedR = o => o.type === 'pal' ? o.r + 40 : 88;
 const feedSpot = o => ({ x: o.x, y: o.y - 60 });
-const wishes = o => o.type === 'pal' ? (o.fed ? [] : [o.wants]) : o.wants.filter((_, i) => !o.ate[i]);   // in any order
+const wishes = o => o.total ? (o.sum < o.total ? [o.food] : []) : o.type === 'pal' ? (o.fed ? [] : [o.wants]) : o.wants.filter((_, i) => !o.ate[i]);   // in any order
 const wanted = it => eaters().some(o => wishes(o).includes(it.t));
 function eaters(){ return G.friends.concat(cur()[li].haz.filter(h => h.type === 'pal')); }
+const ready = o => !o.after || eaters().some(e => e.who === o.after && !wishes(e).length);       // presents open when that friend has eaten
+const partOf = o => (o.k === 'tok' || o.k === 'num') && G.gates.find(g => g.c === (o.k === 'tok' ? 'seq' : 'sum'));
+/* every way to make exactly `need` from things with a number */
+function picks(list, need){
+  const out = [], go = (i, left, took) => {
+    if (!left) return void out.push(took);
+    if (i >= list.length || out.length > 11) return;
+    if (list[i].n <= left) go(i + 1, left - list[i].n, [...took, list[i]]);
+    go(i + 1, left, took);
+  };
+  if (need >= 0) go(0, need, []);
+  return out;
+}
+/* can these plates still give every friend exactly enough? needs: how much each one is missing */
+function share(plates, needs, i = 0){
+  if (needs.some(n => n < 0)) return false;
+  if (needs.every(n => !n)) return true;
+  if (i >= plates.length) return false;
+  return needs.some((n, j) => plates[i].n <= n && share(plates, needs.map((m, q) => q === j ? m - plates[i].n : m), i + 1)) || share(plates, needs, i + 1);
+}
+const fits = (food, eaten) => share(platesOf(food).filter(p => !p.got && p !== eaten), G.friends.filter(f => f.food === food).map(f => f.total - f.sum));
+const platesOf = f => G.things.filter(o => o.n && o.k === 'item' && o.t === f);
+/* the friends who may get this plate so that it still works out for all */
+function mayFeed(o){
+  const fs = G.friends.filter(f => f.total && f.food === o.t), rest = platesOf(o.t).filter(p => p !== o && !p.got);
+  return fs.filter(f => f.sum < f.total && share(rest, fs.map(q => q.total - q.sum - (q === f ? o.n : 0))));
+}
+/* a wrong letter, number or plate: that puzzle starts again and the arm goes home. Not a bump, so nothing else is lost. */
+function wrongStep(list, x, y){
+  for (const o of list) o.got = false;
+  G.wrongs++; held = null; carried = null; stuckN++; tripGain = true; arm.wait = true; backT = .45; G.oops = 1.2;
+  if (arm.mode === 'extend') arm.mode = 'retract';
+  sndNope(); setMood('oops', 1.4);
+  floats.push({ x: Math.min(W - 120, Math.max(120, x)), y: Math.max(130, y - 50), txt: 'Oops!', col: '#7a5fd0', age: 0 });
+}
+function takePart(o){                         // a letter block or a number coin; false when it was the wrong one
+  const g = partOf(o);
+  if (o.k === 'tok' ? o.v !== g.seq[g.have.length] : !picks(G.things.filter(q => q.k === 'num' && q !== o && !q.got), g.n - total(g.have) - o.n).length){
+    const back = [...g.have]; g.have = []; g.show = 99; wrongStep(back, o.x, o.y); return false;       // after a mistake the board shows all of it
+  }
+  o.got = true; g.have.push(o); say(o.k === 'tok' ? o.v.toLowerCase() : String(o.n));
+  return true;
+}
+function press(o){
+  G.presses++; tripGain = true; sndPress();
+  burst(o.x, o.y, 8, ['#fff', '#ffd166']);
+  for (const g of G.gates) if (o.k === 'clock' ? g.c === 'clock' : g.c === 'flip' && g.s === o.s){
+    if (o.k === 'btn') g.want = !g.want; else { g.left = g.secs; if (!g.open){ g.open = true; g.openT = 0; sndDoor(); } }
+  }
+}
+const armIn = g => arm.pts.some(p => inBox(g, p.x, p.y, 14));      // an arm in the doorway holds the door
+function updateDoors(dt){
+  if (G.oops > 0) G.oops -= dt;
+  for (const g of G.gates){
+    if (g.c === 'clock' && g.open){
+      const n = Math.ceil(g.left); g.left -= dt; g.want = g.left > 0;
+      if (g.want && Math.ceil(g.left) < n) sndTick();
+    }
+    if (g.c !== 'flip' && g.c !== 'clock') continue;
+    if (g.want && !g.open){ g.open = true; g.openT = 0; sndDoor(); }
+    else if (!g.want && g.open && !armIn(g)){ g.open = false; g.openT = 0; tone(300, 170, .14, 'triangle', .22); }
+  }
+}
 function touchThings(){
   const hp = hand();
   if (held){
@@ -542,23 +648,36 @@ function touchThings(){
       const want = wishes(o), c = feedSpot(o);
       if (!want.length || dist(hp.x, hp.y, c.x, c.y) > feedR(o) || !clearLine(hp, c)) continue;
       if (want.includes(held.t)){
-        if (o.type === 'pal'){ o.fed = true; o._st = 'safe'; }      // no bump in the same moment
+        if (o.total){
+          o.sum += held.n; say(String(o.sum));
+          if (!fits(o.food, held)){       // too many, or it can no longer come out right
+            for (const f of G.friends) if (f.food === o.food) f.sum = 0;
+            o.nope = 1.4; return wrongStep(platesOf(o.food), c.x, c.y);
+          }
+        } else if (o.type === 'pal'){ o.fed = true; o._st = 'safe'; }      // no bump in the same moment
         else o.ate[o.wants.findIndex((w, i) => w === held.t && !o.ate[i])] = true;
         held.got = true; held = null;
         o.happy = 1.6; sndMunch(); setMood('grin', 1.6);
         burst(c.x, c.y - 30, 16, ['#ff8fb5', '#ff5f8f', '#ffd166']);
         progress();
         if (!goalsLeft()){ arm.mode = 'cheer'; return doWin(); }
-      } else if (!(o.nope > 0)){ o.nope = 1; sndNope(); }
+      } else if (!(o.nope > 0)){ o.nope = 1; o.told = true; sndNope(); if (o.read) say(want[0]); }
       return;
     }
   }
   for (const o of G.things){
+    if (o.k === 'btn' || o.k === 'clock'){    // pressed once each time the hand comes to it
+      const on = dist(hp.x, hp.y, o.x, o.y) < PICK_R && clearLine(hp, o);
+      if (on && !o.in) press(o);
+      o.in = on; continue;
+    }
+    if (!ready(o)) continue;
     if (held && o.k === 'item' && (wanted(held) || !wanted(o))) continue;   // food nobody wants is swapped for food somebody does
     if (o.got || dist(hp.x, hp.y, o.x, o.y) > PICK_R || !clearLine(hp, o)) continue;
-    if (o.k === 'item'){ held = o; sndPop(); return; }
-    o.got = true; progress(); sndKey(); setMood('grin', 1);
-    burst(o.x, o.y, 14, o.k === 'gem' ? ['#7ee7ff', '#b197fc', '#fff'] : [KEYC[o.c].c, '#fff']);
+    if (o.k === 'item'){ held = o; sndPop(); if (o.n) say(String(o.n)); return; }
+    if (partOf(o)){ if (!takePart(o)) return; } else o.got = true;
+    progress(); sndKey(); setMood('grin', 1);
+    burst(o.x, o.y, 14, o.k === 'key' ? [KEYC[o.c].c, '#fff'] : ['#7ee7ff', '#b197fc', '#fff']);
     openGates();
   }
 }
@@ -567,32 +686,39 @@ function touchThings(){
 function freshLevel(){
   const L = cur()[li];
   t = 0; carried = null; held = null; blockedGate = null; hintFor = '';
+  G.awakeT0 = G.awakeT; G.awakeT = 0; G.oops = 0;       // awakeT0: was the bell the reason? arm.wait = false;
   for (const h of L.haz){ h.react = 0; h._c = null; h._st = 'safe'; h.fed = false; h.happy = 0; h.nope = 0; }
-  for (const o of [...G.treats, ...G.things]) o.got = false;
-  for (const g of G.gates){ g.open = false; g.openT = 0; g.shake = 0; }
-  for (const f of G.friends){ f.ate = []; f.happy = 0; f.nope = 0; }
+  for (const o of [...G.treats, ...G.things]){ o.got = false; o.in = false; }
+  for (const g of G.gates){ g.open = g.want = !!g.on; g.openT = g.on ? 1 : 0; g.shake = 0; g.left = 0; g.have = []; }
+  for (const f of G.friends){ f.ate = []; f.sum = 0; f.happy = 0; f.nope = 0; }
 }
 function againFx(){                           // a soft whoosh, and a small puff where things came back
   tone(330, 620, .16, 'sine', .16); tone(495, 880, .18, 'sine', .12, .09);
   backT = .45;
 }
 function goalsLeft(){
-  return G.treats.filter(o => !o.got).length + G.friends.reduce((n, f) => n + wishes(f).length, 0);
+  const sum = cur()[li].sum;
+  return (sum && !G.grid ? (total(G.treats.filter(o => o.got)) === sum ? 0 : 1) : G.treats.filter(o => !o.got).length) + G.friends.reduce((n, f) => n + wishes(f).length, 0);
 }
 function arriveHome(){
   if (arm.mode === 'grabbed'){
     carried.got = true; carried = null; progress();
     if (!goalsLeft()) return doWin();
+    const sum = cur()[li].sum, home = G.treats.filter(o => o.got);
+    if (sum){
+      say(String(total(home)));
+      if (total(home) !== sum && !picks(G.treats.filter(o => !o.got), sum - total(home)).length){ wrongStep(home, KID.x + 60, KID.y - 190); arm.wait = false; return armHome(true); }
+    }
     sndPop(); setMood('yay', 1);
     burst(KID.x, KID.y - 60, 16, ['#ffd166', '#ff8fb5', '#69db7c']);
   } else if (!tripGain && tripMax > 140) stuckN++;
-  held = null; armHome(false);
+  held = null; armHome(arm.wait); arm.wait = false;
 }
 /* The finger may still be on the glass: it can go straight on. After a bump the arm first waits for the finger
    to come back to the child, so it never shoots off into the same guard again. */
 function armHome(bumped){ arm.mode = 'idle'; rest = finger && { x: finger.x, y: finger.y, bumped }; }
 function beginStretch(){
-  resetArm(); hintDone = true; pressWaiting = false; tripGain = false; tripMax = 0; guideAge = 9;
+  resetArm(); arm.wait = false; for (const o of G.things) o.in = false; hintDone = true; pressWaiting = false; tripGain = false; tripMax = 0; guideAge = 9;
 }
 function doWin(){
   win = true; winT = 0; winShown = false; carried = null; held = null; guide = null;
@@ -601,7 +727,7 @@ function doWin(){
   burst(KID.x + 40, KID.y - 150, 90, ['#ff5f8f', '#ffd166', '#69db7c', '#4dabf7', '#b197fc', '#ff8c42']);
   const P = prog[MODE];
   P.stars[li] = 3;
-  P.unlocked = Math.max(P.unlocked, Math.min(li + 1, cur().length - 1));
+  if (li < WORLDS[MODE].hard) P.unlocked = Math.max(P.unlocked, Math.min(li + 1, WORLDS[MODE].hard - 1));
   saveProg();
 }
 
@@ -615,6 +741,7 @@ function fixedDanger(x, y){
       const c = hazCircle(h); if (dist(x, y, c.x, c.y) < c.r + 16) return true;
     } else if (h.type !== 'bug' && h.type !== 'pal'){
       for (const b of hazBodies({ ...h, _st: 'safe' })) if (dist(x, y, b.x, b.y) < b.r + 14) return true;
+      if (G.awakeT){ const c = hazCircle(h); if (dist(x, y, c.x, c.y) < c.r + 16) return true; }
     }
   }
   return false;
@@ -632,15 +759,16 @@ function softCost(x, y){                      // keep away from walls, and from 
   }
   return c;
 }
-function findRoute(from){
+/* every square the hand can get to, going round the places in shun ([x, y, r]) */
+function flood(from, shun){
   const N = NX * NY, D = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), cost = new Float32Array(N);
   const cx = i => (i % NX) * CELL + 10, cy = i => Math.floor(i / NX) * CELL + 10;
   for (let i = 0; i < N; i++){
     const x = cx(i), y = cy(i);
-    cost[i] = hitBlocker(x, y, 13) || fixedDanger(x, y) ? Infinity : 1 + softCost(x, y);
+    cost[i] = hitBlocker(x, y, 13) || fixedDanger(x, y) || shun.some(q => dist(x, y, q[0], q[1]) < q[2] && clearLine({ x, y }, { x: q[0], y: q[1] })) ? Infinity : 1 + softCost(x, y);
   }
   if (!held) for (const o of G.things)        // food picked up by accident fills the hand: go round it
-    if (!o.got && o.k === 'item') for (let i = 0; i < N; i++)
+    if (!o.got && o.k === 'item' && ready(o)) for (let i = 0; i < N; i++)
       if (dist(cx(i), cy(i), o.x, o.y) < PICK_R + 6) cost[i] += 8;
   let s = -1, best = 1e9;
   for (let i = 0; i < N; i++) if (cost[i] < Infinity){
@@ -673,22 +801,72 @@ function findRoute(from){
     for (let i = 0; i < N; i++) if (D[i] < (bi < 0 ? Infinity : D[bi]) && dist(cx(i), cy(i), c.x, c.y) < r && clearLine({ x: cx(i), y: cy(i) }, c)) bi = i;
     return bi;
   };
-  const goals = [];                           // [goal, spot, how close]
-  if (held && wanted(held)){ for (const o of eaters()) if (wishes(o).includes(held.t)) goals.push([o, feedSpot(o), feedR(o) - 4]); }
-  else {
-    for (const o of G.treats) if (!o.got) goals.push([o, treatCenterOf(o), 40]);
-    for (const o of G.things) if (!o.got && o.k === 'item' && eaters().some(e => wishes(e).includes(o.t) && reach(feedSpot(e), feedR(e) - 4) >= 0)) goals.push([o, o, 36]);
-    for (const o of G.things) if (!o.got && o.k !== 'item') goals.push([o, o, 36]);
-  }
-  for (const [goal, spot, r] of goals){
-    let i = reach(spot, r);
-    if (i < 0) continue;
-    const pts = [];
-    if (r < 60) pts.push({ x: spot.x, y: spot.y });
+  const way = (goal, spot, r, touch) => {      // the points to go along, or null
+    let i = reach(spot, r); if (i < 0) return null;
+    const pts = []; if (touch) pts.push({ x: spot.x, y: spot.y });
     for (; i >= 0; i = prev[i]) pts.push({ x: cx(i), y: cy(i) });
     return { goal, pts: pts.reverse() };
+  };
+  return { reach, way };
+}
+const NEAR = PICK_R + 26;                     // blocks, coins, buttons: from just outside, then in
+/* What to pick when there is a choice (which coins, which treats), and what the hand must keep away from meanwhile */
+function plansNow(){
+  const L = cur()[li], seq = G.gates.find(g => g.c === 'seq' && !g.open), sum = G.gates.find(g => g.c === 'sum' && !g.open);
+  const nums = G.things.filter(o => o.k === 'num' && !o.got), left = G.treats.filter(o => !o.got);
+  const A = sum ? picks(nums, sum.n - total(sum.have)) : [[]], B = L.sum ? picks(left, L.sum - total(G.treats.filter(o => o.got))) : [null], out = [];
+  const spots = list => list.map(o => [o.x, o.y, PICK_R + 10]);
+  for (const a of A) for (const b of B) out.push({ nums: a, treats: b || left, shun: [
+    ...spots(G.things.filter(o => o.k === 'btn' || o.k === 'clock')),
+    ...spots(sum ? nums.filter(o => !a.includes(o)) : []),
+    ...spots(seq ? G.things.filter(o => o.k === 'tok' && !o.got && o.v !== seq.seq[seq.have.length]) : []),
+    ...(b ? left.filter(o => !b.includes(o)).map(o => { const c = treatCenterOf(o); return [c.x, c.y, GRAB_R + 12]; }) : []) ], next: seq && seq.seq[seq.have.length] });
+  return out;
+}
+function routeBy(from, p){
+  const F = flood(from, p.shun);
+  if (!F) return null;
+  if (held && wanted(held)){
+    const fs = held.n ? mayFeed(held) : eaters().filter(o => wishes(o).includes(held.t));
+    for (const o of fs){ const w = F.way(o, feedSpot(o), feedR(o) - 4); if (w) return w; }
+    return null;
   }
+  const goals = [];                           // [goal, spot, how close]
+  const things = G.things.filter(o => !o.got && ready(o)), feeds = o => (o.n ? mayFeed(o) : eaters().filter(e => wishes(e).includes(o.t))).some(e => F.reach(feedSpot(e), feedR(e) - 4) >= 0);
+  for (const o of p.treats) if (!o.bell) goals.push([o, treatCenterOf(o), 40]);
+  for (const o of things) if (o.k === 'item' && feeds(o)) goals.push([o, o, 36]);
+  for (const o of things) if (o.k === 'key' || o.k === 'gem') goals.push([o, o, 36]);
+  for (const o of things) if (o.k === 'num' ? p.nums.includes(o) : o.k === 'tok' && o.v === p.next) goals.push([o, o, NEAR]);
+  const all = goals.every(([o, spot, r]) => F.reach(spot, r) >= 0);
+  for (const [goal, spot, r] of goals){ const w = F.way(goal, spot, r, true); if (w) return { ...w, all }; }
+  if (!goals.length && !things.some(o => o.k === 'item' && o.after)) for (const o of p.treats) if (o.bell){ const w = F.way(o, treatCenterOf(o), 40, true); if (w) return { ...w, all: true }; }      // the bell last
   return null;
+}
+function findRoute(from){
+  const plans = plansNow(); let part = null;
+  for (const p of plans){ const w = routeBy(from, p); if (w && w.all !== false) return w; part = part || w; }
+  return part || (held && wanted(held) ? null : pressRoute(from, plans));
+}
+/* nothing within reach: which button or clock helps? Tries the buttons in every order, on paper. */
+function pressRoute(from, plans){
+  const flips = G.gates.filter(g => g.c === 'flip'), clocks = G.gates.filter(g => g.c === 'clock' && !g.open), was = flips.map(g => g.open);
+  const presses = G.things.filter(o => o.k === 'btn'), clockAt = G.things.find(o => o.k === 'clock');
+  if (!presses.length && !clockAt) return null;
+  const to = (o, m) => { const F = flood(m ? SHOULDER : from, G.things.filter(q => (q.k === 'btn' || q.k === 'clock') && q !== o).map(q => [q.x, q.y, PICK_R + 10]).concat(plans[0] ? plans[0].shun.filter(q => q[0] !== o.x || q[1] !== o.y) : [])); return F && F.way(o, o, NEAR, true); };
+  const set = m => flips.forEach(g => { g.open = g.want !== !!(m & g.s); });
+  const any = (at, m) => plans.some(p => routeBy(at, p));
+  let found = null; const todo = [[0, null]], seen = new Set([0]);
+  while (todo.length && !found){
+    const [m, first] = todo.shift(); set(m);
+    if (m && any(SHOULDER, m)){ found = first; break; }
+    if (clockAt && clocks.length){
+      const w = to(clockAt, m);
+      if (w){ clocks.forEach(g => { g.open = true; }); const ok = any(clockAt, m); clocks.forEach(g => { g.open = false; }); if (ok){ found = first || w; break; } }
+    }
+    for (const o of presses){ const q = m ^ o.s; if (seen.has(q)) continue; const w = to(o, m); if (w){ seen.add(q); todo.push([q, first || w]); } }
+  }
+  flips.forEach((g, i) => { g.open = was[i]; });
+  return found;
 }
 
 /* ------------------------------- star path -------------------------------- */
@@ -697,13 +875,19 @@ function makeGrid(L){
   const nr = L.rows.length, nc = Math.max(...L.rows.map(r => r.length)), cells = [];
   const x0 = Math.min(318, 640 - (nc - 1) * PAD / 2), y0 = 352 - (nr - 1) * PAD / 2;
   L.rows.forEach((row, r) => [...row].forEach((ch, c) => {
-    if (ch !== ' ') cells.push({ r, c, x: x0 + c * PAD, y: y0 + r * PAD, star: ch === '*', start: ch === 'S', on: false });
+    if (ch !== ' ') cells.push({ r, c, x: x0 + c * PAD, y: y0 + r * PAD, on: false, start: ch === 'S', star: /[*G]/.test(ch) || (!!L.seq && /\d/.test(ch)), goal: ch === 'G',
+      ord: L.seq && /\d/.test(ch) ? +ch : 0, n: L.sum && /\d/.test(ch) ? +ch : 0, decoy: /[A-FH-RT-Z]/.test(ch), lab: L.seq && /\d/.test(ch) ? String(L.seq[+ch - 1]) : /[A-Z\d]/.test(ch) ? ch : '' });
   }));
-  const g = { cells, path: [cells.find(k => k.start)], hx: 0, hy: 0, wrongT: 0, undo: 0, doneT: 0 };
+  const g = { cells, path: [cells.find(k => k.start)], hx: 0, hy: 0, wrongT: 0, undo: 0, doneT: 0, sum: L.sum || 0 };
   for (const a of cells) a.near = cells.filter(b => Math.abs(a.r - b.r) + Math.abs(a.c - b.c) === 1);
   g.path[0].on = true; g.hx = g.path[0].x; g.hy = g.path[0].y;
   return g;
 }
+/* Numbered and lettered stars only light in their order; on a sum board the moon opens when the pads on the way make exactly the number. */
+const ordOn = g => g.path.reduce((n, c) => n + (c.ord ? 1 : 0), 0);
+const stepOk = (g, c, ord, sum) => !c.decoy && (!c.ord || c.ord === ord + 1) && (!c.goal || sum === g.sum) && (!c.n || sum + c.n <= g.sum);
+const canStep = (g, c) => stepOk(g, c, ordOn(g), total(g.path));
+const waysOn = g => g.path[g.path.length - 1].near.filter(c => !c.on && canStep(g, c));
 const starsLeft = g => g.cells.filter(c => c.star && !c.on).length;
 function trailTouch(p){
   const g = G.grid;
@@ -730,32 +914,33 @@ function trailTouch(p){
   }
   if (!line.length){ if (!(g.wrongT > 0)) tone(300, 260, .09, 'sine', .12); g.wrongT = .8; return; }
   for (const c of line){
-    c.on = true; g.path.push(c); hintDone = true;
+    if (!canStep(g, c)){ if (!(g.wrongT > 0)) sndNope(); g.wrongT = .8; g.no = c; break; }
+    c.on = true; if (c.lab) say(c.lab.toLowerCase()); g.path.push(c); hintDone = true;
     if (c.star){ sndNote(g.path.filter(q => q.star).length - 1); burst(c.x, c.y, 7, ['#ffd166', '#fff']); }
     else tone(500, 520, .05, 'sine', .1);
   }
   if (!starsLeft(g)){ g.doneT = .01; setMood('grin', 2); }
-  else if (!g.path[g.path.length - 1].near.some(c => !c.on)) setMood('oops', 1.2);   // dead end: time to back up
+  else if (!waysOn(g).length) setMood('oops', 1.2);   // dead end: time to back up
 }
 /* the pads that finish from here, or null */
 function trailSolve(g, limit = 60000){
   const on = new Set(g.path), out = [];
   let left = starsLeft(g), n = 0;
-  const go = c => {
+  const go = (c, ord, sum) => {
     if (!left) return true;
     if (++n > limit) return false;
     const seen = new Set([c]), q = [c];       // every star still needed must be reachable
     let see = 0;
-    while (q.length) for (const k of q.pop().near) if (!on.has(k) && !seen.has(k)){ seen.add(k); q.push(k); if (k.star) see++; }
+    while (q.length) for (const k of q.pop().near) if (!on.has(k) && !k.decoy && !seen.has(k)){ seen.add(k); q.push(k); if (k.star) see++; }
     if (see < left) return false;
-    for (const k of c.near) if (!on.has(k)){
+    for (const k of c.near) if (!on.has(k) && stepOk(g, k, ord, sum)){
       on.add(k); out.push(k); if (k.star) left--;
-      if (go(k)) return true;
+      if (go(k, ord + (k.ord ? 1 : 0), sum + (k.n || 0))) return true;
       on.delete(k); out.pop(); if (k.star) left++;
     }
     return false;
   };
-  return go(g.path[g.path.length - 1]) ? out : null;
+  return go(g.path[g.path.length - 1], ordOn(g), total(g.path)) ? out : null;
 }
 function trailGuide(){
   const g = G.grid, end = g.path[g.path.length - 1], xy = c => ({ x: c.x, y: c.y });
@@ -765,7 +950,7 @@ function trailGuide(){
   let k = g.path.length - 1;
   for (; k > 0; k--){
     const cut = g.path.slice(k); cut.forEach(c => c.on = false);
-    const ok = trailSolve({ cells: g.cells, path: g.path.slice(0, k) });
+    const ok = trailSolve({ cells: g.cells, path: g.path.slice(0, k), sum: g.sum });
     cut.forEach(c => c.on = true);
     if (ok) break;
   }
@@ -778,8 +963,8 @@ function updateTrail(dt){
   if (g.wrongT > 0) g.wrongT -= dt;
   if (g.doneT && (g.doneT += dt) > .45) return doWin();
   if (guide && guide.s > 1500){ guide = null; g.undo = 0; stuckT = 0; }     // a short look, then his turn again
-  g.deadT = !g.doneT && !end.near.some(c => !c.on) ? (g.deadT || 0) + dt : 0;    // nowhere left to go: soon show how to back up
-  helper(dt, g.undo >= 5 || stuckT > 45 || g.deadT > 5, trailGuide);
+  g.deadT = !g.doneT && !waysOn(g).length ? (g.deadT || 0) + dt : 0;    // nowhere left to go: soon show how to back up
+  const H = cur()[li].hard; helper(dt, H ? g.undo >= 10 || stuckT > 100 || g.deadT > 12 : g.undo >= 5 || stuckT > 45 || g.deadT > 5, trailGuide);
 }
 
 /* the firefly comes after a few tries that got nowhere, or a long quiet spell */
@@ -819,6 +1004,7 @@ cv.addEventListener('pointerdown', e => {
   if (activePtr === null) box = cv.getBoundingClientRect();    // a turned iPad may settle late
   try { cv.setPointerCapture(e.pointerId); } catch (err) {}    // keeps the drag alive over the buttons
   const at = toGame(e), old = downs.get(activePtr);
+  if (activePtr === null && at.y < 68){ const c = clue(); if (c && Math.abs(at.x - 500) < boardW(c) / 2) return sayClue(); }
   downs.set(e.pointerId, { ...at, t, moved: false });
   if (!old || (!old.moved && t - old.t > .3) || (!G.grid && (arm.mode === 'idle' || arm.mode === 'fail'))) take(e.pointerId, at);
 });
@@ -878,6 +1064,7 @@ function update(dt){
   }
   for (const o of eaters()){ if (o.happy > 0) o.happy -= dt; if (o.nope > 0) o.nope -= dt; }
   for (const g of G.gates){ if (g.open && g.openT < 1) g.openT += dt * 2.6; if (g.shake > 0) g.shake -= dt; }
+  updateDoors(dt);
   if (win){
     winT += dt;
     if (arm.mode === 'cheer') shrink(2300 * dt);
@@ -905,7 +1092,7 @@ function update(dt){
     if (arm.mode === 'extend') collide();
     if (arm.mode === 'extend') tryGrab();
   }
-  if (!win) helper(dt, stuckN >= 3 || stuckT > 30, () => findRoute(arm.mode === 'extend' && held ? hand() : SHOULDER));
+  if (!win) helper(dt, L.hard ? stuckN >= 5 || stuckT > 70 : stuckN >= 3 || stuckT > 30, () => findRoute(arm.mode === 'extend' && (held || G.gates.some(g => g.c === 'clock' && g.open)) ? hand() : SHOULDER));
 }
 
 /* ============================ drawing helpers =============================
@@ -1266,22 +1453,103 @@ function paintFood(k){
 }
 const FOOD_BOX = [-50, -66, 100, 110];
 function drawFood(k, x, y, s){ at(x, y, s, 0, () => sprite('i:' + k, 0, 0, FOOD_BOX, () => paintFood(k))); }
+function word(txt, x, y, size, col, edge){
+  ctx.font = `bold ${size}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  if (edge){ ctx.strokeStyle = edge; ctx.lineWidth = size * .2; ctx.strokeText(txt, x, y); }
+  ctx.fillStyle = col; ctx.fillText(txt, x, y); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+const TOY = [['#ff9f9f', '#e2595f'], ['#ffd36b', '#ef9d1f'], ['#9be08a', '#4fae4b'], ['#8fd0ff', '#3b8fdc'], ['#d0b0ff', '#8a5fd6'], ['#ffb0da', '#dd5b9f']];
+function paintTok(v){                          // a toy block with a letter or a number
+  const [a, b] = TOY[(v.charCodeAt(0) * 5 + v.length * 3 + (v.charCodeAt(1) || 0)) % TOY.length];
+  rr(-28, -28, 56, 58, 11); fs(b, OUT, 3.5); rr(-28, -30, 56, 52, 11); fs(a, OUT, 3.5); rr(-20, -23, 40, 38, 8); fill('#fffdf6');
+  word(v, 0, -3, v.length > 1 ? 28 : 36, '#4b2e24');
+}
+function paintCoin(n){ ell(0, 3, 31); fs('#c98612', OUT, 3.5); ell(0, 0, 31); fs(rg(0, 0, 31, '#fff3b0', '#ffc62e'), OUT, 3.5); ell(0, 0, 24); ctx.strokeStyle = 'rgba(180,110,10,.55)'; ctx.lineWidth = 2.5; ctx.stroke(); word(String(n), 0, 2, n > 9 ? 30 : 38, '#6b3a0c'); }
+const BTNC = { 1: ['#ffb454', '#ee7a1c'], 2: ['#72dcb6', '#1f9f7c'] };
+function btnSign(s, x, y, r, col){ if (s === 2) poly([[x, y - r], [x + r, y + r * .8], [x - r, y + r * .8]]); else ell(x, y, r * .9); fill(col); }
+function paintBtn(s){ const [a, b] = BTNC[s]; rr(-36, -36, 72, 74, 18); fs('#e8e3f3', OUT, 3.5); ell(0, 4, 27); fs(b, OUT, 3); ell(0, -2, 27); fs(rg(0, -2, 27, '#fff', a), OUT, 3); btnSign(s, 0, -3, 12, b); }
+function paintClock(){ for (const s of [-1, 1]){ ell(s * 20, -30, 10, 8, s * .6); fs('#ff8f8f', OUT, 3); line(s * 16, 26, s * 22, 36, 6, OUT); } ell(0, 0, 32); fs('#ff8f8f', OUT, 3.5); ell(0, 0, 24); fs('#fffdf6', OUT, 2.5); line(0, 0, 0, -16, 4.5, OUT); line(0, 0, 11, 6, 4.5, OUT); ell(0, 0, 3.5); fill(OUT); }
+function paintBell(){ line(0, -24, 0, -18, 6, OUT); ctx.beginPath(); ctx.moveTo(-20, 12); ctx.quadraticCurveTo(-13, 6, -13, -5); ctx.quadraticCurveTo(-12, -20, 0, -20); ctx.quadraticCurveTo(12, -20, 13, -5); ctx.quadraticCurveTo(13, 6, 20, 12); ctx.closePath(); fs(vg(-20, 12, '#ffe98a', '#f3ae1f'), OUT, 3.5); ell(0, 16, 5.5); fs('#c98612', OUT, 3); shine(-5, -8, 3, 7); }
+function paintGift(){ rr(-28, -14, 56, 42, 6); fs(vg(-14, 28, '#ff9fc6', '#f0609c'), OUT, 3.5); rr(-33, -24, 66, 16, 6); fs('#ffb9d6', OUT, 3.5); rr(-6, -24, 12, 52, 2); fill('#fff3a6'); for (const s of [-1, 1]){ ell(s * 12, -31, 12, 7, s * .5); fs('#fff3a6', OUT, 3); } }
+function drawPlate(o, x, y, s){                // the pieces lie apart, so they can be counted
+  const n = o.n, top = n > 3 ? Math.ceil(n / 2) : n;
+  at(x, y, s, 0, () => { ell(0, 6, 46, 40); fs('#fff', '#9fb4d8', 3.5);
+    for (let i = 0; i < n; i++){ const r = i < top ? 0 : 1, k = r ? n - top : top, c = r ? i - top : i; drawFood(o.t, (c - (k - 1) / 2) * 27, n > 3 ? r * 32 - 11 : 5, .4); } });
+}
+/* small pictures for the words on the board */
+const PIC = {
+  cat: () => at(0, 25, .42, 0, () => paintAnimal('cat', 'open')), bear: () => at(0, 25, .42, 0, () => paintAnimal('bear', 'open')), dog: () => at(4, 24, .36, 0, () => paintDog('rusty', 'happy')),
+  key: () => at(0, -4, .78, 0, () => paintKey('y')), star: () => { star(0, 0, 27, .54); fs('#ffd23f', OUT, 3.5); }, fish: () => at(-3, 0, .85, 0, () => paintFood('fish')), bone: () => at(0, 0, .85, 0, () => paintFood('bone')),
+  moon: () => sign('moon', 0, 0, 23, '#ffc93c'), sun: () => { for (let i = 0; i < 8; i++){ const a = i * .785; line(Math.cos(a) * 20, Math.sin(a) * 20, Math.cos(a) * 28, Math.sin(a) * 28, 5, '#ffae1a'); } ell(0, 0, 16); fs('#ffd84a', OUT, 3); },
+  egg: () => { ell(0, 2, 19, 25); fs('#fffaf0', OUT, 3.5); shine(-6, -7, 4, 8); }, hat: () => { ell(0, 17, 31, 8); fs('#6c78d8', OUT, 3.5); rr(-17, -22, 34, 38, 6); fs('#7f8bea', OUT, 3.5); rr(-17, 4, 34, 9, 1); fill('#ffd84a'); },
+  cake: () => at(0, 27, .5, 0, () => paintTreat('cupcake')), bee: () => { for (const s of [-1, 1]){ ell(s * 9, -15, 9, 13, s * .5); fs('#e9f7ff', OUT, 2.5); } ell(0, 3, 24, 16); fs('#ffd23f', OUT, 3.5); line(-5, -11, -5, 17, 5, OUT); line(6, -11, 6, 17, 5, OUT); ell(-15, 0, 3); fill(OUT); },
+};
+/* The clue board: what the door, the stars or the treats want. A tap on it says it again. */
+function clue(){
+  const L = cur()[li], g = G.gates.find(g => g.c === 'seq' || g.c === 'sum');
+  if (G.grid) return L.seq ? { seq: L.seq.map ? L.seq : [...L.seq], word: L.word, show: L.show === undefined ? 99 : L.show, have: G.grid.path.filter(c => c.ord).map(c => c.lab) } : L.sum ? { n: L.sum, have: G.grid.path.filter(c => c.n).map(c => c.n), ok: G.grid.doneT } : null;
+  if (g) return g.c === 'seq' ? { seq: g.seq, word: g.word, show: g.show, have: g.have.map(o => o.v), ok: g.open } : { n: g.n, have: g.have.map(o => o.n), ok: g.open };
+  if (L.sum) return { n: L.sum, have: G.treats.filter(o => o.got).map(o => o.n), ok: win };
+  return null;
+}
+function sayClue(){
+  const L = cur()[li], c = clue(), fs = G.friends.filter(f => f.total);
+  say(L.say || (c ? c.word ? 'Spell ' + c.word : c.seq ? 'Count!' : 'Make ' + c.n : fs.length ? fs.map(f => `The ${f.who} wants ${f.total}`).join('. ') : ''));
+}
+const boardW = c => c.seq ? c.seq.length * 48 + (PIC[c.word] ? 66 : 0) + 28 : 100 + Math.max(1, c.have.length) * 62;
+function drawBoard(){
+  const c = clue(); if (!c) return;
+  const w = boardW(c), x0 = 500 - w / 2 + (G.oops > 0 ? Math.sin(t * 45) * 6 * G.oops : 0);
+  rr(x0 + 3, 9, w, 62, 20); fill('rgba(40,25,30,.2)'); rr(x0, 5, w, 62, 20); fs(c.ok ? '#d9f7cf' : '#fffdf6', OUT, 3.5);
+  let x = x0 + 14;
+  if (c.seq){
+    if (PIC[c.word]){ at(x + 28, 36, .95, 0, () => sprite('pic:' + c.word, 0, 0, [-40, -46, 84, 84], PIC[c.word])); x += 66; }
+    c.seq.forEach((v, i) => {
+      const got = i < c.have.length, next = i === c.have.length && !c.ok;
+      rr(x + 3, 13, 42, 45, 9); fs(got ? '#ffe27a' : '#f1eef8', next ? '#ff5f8f' : got ? OUT : '#b9b0cd', next ? 4 : 3);
+      if (got || i < c.show) word(v, x + 24, 37, v.length > 1 ? 25 : 32, got ? '#4b2e24' : '#a79fbd');
+      x += 48;
+    });
+  } else {
+    const list = c.have.length ? c.have : ['?'];
+    list.forEach((v, i) => { if (i) word('+', x - 2, 37, 30, '#6b5a66'); word(String(v), x + 26, 37, 34, c.have.length ? '#4b2e24' : '#b9b0cd'); x += 60; });
+    word('=', x + 4, 37, 32, '#6b5a66'); ell(x + 48, 36, 26); fs('#ffd23f', OUT, 3.5); word(String(c.n), x + 48, 38, c.n > 9 ? 30 : 36, '#4b2e24');
+  }
+}
+function drawMeter(L){                         // how much stretch is left
+  const k = Math.max(0, 1 - arm.len / L.armMax), y = clue() ? 78 : 14;
+  rr(380, y, 240, 24, 12); fs('#fffdf6', OUT, 3.5);
+  if (k > .02){ rr(384, y + 4, 232 * k, 16, 8); fill(k > .25 ? '#ffb27d' : '#f05050'); }
+}
 const popIn = () => backT > 0 ? 1 - .55 * (backT / .45) : 1;
 function drawThing(o){
-  const bob = Math.sin(t * 2.6 + o.x) * 4, call = G.gates.some(g => g.shake > 0 && !g.open && (g.c === 'gem' ? o.k === 'gem' : o.c === g.c));
+  const bob = Math.sin(t * 2.6 + o.x) * 4, call = G.gates.some(g => g.shake > 0 && !g.open && (g.c === 'gem' ? o.k === 'gem' : g.c === 'flip' ? o.k === 'btn' && o.s === g.s : g.c === 'clock' ? o.k === 'clock' : g.c === 'sum' ? o.k === 'num' : g.c === 'seq' ? o.k === 'tok' : o.c === g.c));
   const pulse = .5 + .5 * Math.sin(t * 4 + o.x), s = call ? 1.25 + .12 * Math.sin(t * 16) : 1;
   ell(o.x, o.y + bob, 40 + pulse * 5); fill(`rgba(255,248,190,${call ? .75 : .42})`);
   ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 3; ctx.stroke();      // a clear ring: this can be picked up
+  if (o.k === 'btn') return at(o.x, o.y, o.in ? .92 : s, 0, () => sprite('btn' + o.s, 0, 0, [-42, -42, 84, 86], () => paintBtn(o.s)));
+  if (o.k === 'clock') return at(o.x, o.y, s, G.gates.some(g => g.c === 'clock' && g.open) ? Math.sin(t * 40) * .1 : 0, () => sprite('clock', 0, 0, [-40, -44, 80, 86], paintClock));
+  if (!ready(o)) return at(o.x, o.y + bob * .5, .95, 0, () => sprite('gift', 0, 0, [-42, -46, 84, 80], paintGift));
+  if (o.k === 'tok') return at(o.x, o.y + bob, s * popIn(), 0, () => sprite('tok:' + o.v, 0, 0, [-34, -36, 68, 72], () => paintTok(o.v)));
+  if (o.k === 'num') return at(o.x, o.y + bob, s * popIn(), 0, () => sprite('num:' + o.n, 0, 0, [-36, -36, 72, 76], () => paintCoin(o.n)));
+  if (o.n) return drawPlate(o, o.x, o.y + bob, s * popIn());
   if (o.k === 'item') return drawFood(o.t, o.x, o.y + bob, s * popIn());
   at(o.x, o.y + bob, s * popIn(), 0, () => o.k === 'gem' ? sprite('gem', 0, 0, [-34, -28, 68, 62], paintGem) : sprite('key' + o.c, 0, 0, [-30, -40, 60, 90], () => paintKey(o.c)));
 }
 function drawGate(g){
-  const k = Math.min(1, g.openT || 0);
-  if (g.open && k >= 1) return;
+  const k = Math.min(1, g.openT || 0), moves = g.c === 'flip' || g.c === 'clock';
+  if (g.open && k >= 1){
+    if (!moves) return;                       // a door that can shut again keeps its frame
+    const col = g.c === 'flip' ? BTNC[g.s][1] : '#e2595f', mx = g.x + g.w / 2, my = g.y + g.h / 2;
+    ctx.setLineDash([10, 10]); rr(g.x + 2, g.y + 2, g.w - 4, g.h - 4, 6); ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.stroke(); ctx.setLineDash([]);
+    if (g.c === 'clock'){ const q = Math.max(0, g.left / g.secs); ell(mx, my, 24); fs('#fff', OUT, 3.5); ctx.beginPath(); ctx.moveTo(mx, my); ctx.arc(mx, my, 19, -1.571, -1.571 + q * 6.283); ctx.closePath(); fill(q > .35 ? '#6fd36a' : '#f05050'); }
+    else btnSign(g.s, mx, my, 11, col);
+    return;
+  }
   const wob = g.shake > 0 ? Math.sin(t * 50) * 4 * Math.max(0, g.shake - 1.1) * 2 : 0;
   ctx.save(); ctx.globalAlpha = 1 - k * .7; ctx.translate(wob, 0);
   if (k){ ctx.translate(0, g.y); ctx.scale(1, 1 - k); ctx.translate(0, -g.y); }
-  const gemGate = g.c === 'gem', col = gemGate ? { c: '#9fe3f2', d: '#4fa9c9' } : KEYC[g.c], my = g.y + g.h / 2, mx = g.x + g.w / 2;
+  const gemGate = g.c === 'gem', col = gemGate ? { c: '#9fe3f2', d: '#4fa9c9' } : g.c === 'flip' ? { c: BTNC[g.s][0], d: BTNC[g.s][1] } : { clock: { c: '#ffb0b0', d: '#e2595f' }, seq: { c: '#d0b0ff', d: '#8a5fd6' }, sum: { c: '#ffe38a', d: '#eda51c' } }[g.c] || KEYC[g.c], my = g.y + g.h / 2, mx = g.x + g.w / 2;
   rr(g.x, g.y, g.w, g.h, 6); fs(hg(g.x, g.x + g.w, col.c, col.d), OUT, 4);
   for (let y = g.y + 18; y < g.y + g.h - 8; y += 26) line(g.x + 7, y, g.x + g.w - 7, y, 3, 'rgba(255,255,255,.45)');
   if (gemGate){                               // one empty place for every gem, filled as they are found
@@ -1290,6 +1558,10 @@ function drawGate(g){
     for (let i = 0; i < n; i++){ const y = my - n * 25 + 25 + i * 50;
       if (i < have) at(mx, y, .72, 0, () => sprite('gem', 0, 0, [-34, -28, 68, 62], paintGem));
       else { at(mx, y, .72, 0, () => { poly([[-18, -20], [18, -20], [28, -5], [0, 27], [-28, -5]]); fs('#e3e6f2', '#a6adc9', 4); }); } }
+  } else if (!KEYC[g.c]){
+    ell(mx, my, 29); fs('#fff', OUT, 4);
+    if (g.c === 'flip') btnSign(g.s, mx, my, 15, col.d); else if (g.c === 'clock') at(mx, my + 1, .6, 0, () => sprite('clock', 0, 0, [-40, -44, 80, 86], paintClock));
+    else word(g.c === 'sum' ? String(g.n) : /\d/.test(g.seq[0]) ? '123' : 'abc', mx, my + 1, g.c === 'sum' ? 32 : 23, '#4b2e24');
   } else { ell(mx, my, 27); fs('#fff', OUT, 4); sign(col.s, mx, my, 15, col.d); }
   ctx.restore();
 }
@@ -1298,6 +1570,10 @@ function drawGateBubble(g){                   // bumped a closed door: show what
   const x = g.x - 62, y = Math.max(56, g.y + g.h / 2 - 74);
   ell(x + 34, y + 38, 7); fs('#fff', OUT, 3); ell(x, y, 42); fs('#fff', OUT, 3.5);
   if (g.c === 'gem') at(x, y, .9, 0, () => sprite('gem', 0, 0, [-34, -28, 68, 62], paintGem));
+  else if (g.c === 'flip') at(x, y, .75, 0, () => sprite('btn' + g.s, 0, 0, [-42, -42, 84, 86], () => paintBtn(g.s)));
+  else if (g.c === 'clock') at(x, y, .8, 0, () => sprite('clock', 0, 0, [-40, -44, 80, 86], paintClock));
+  else if (g.c === 'sum') word('= ' + g.n, x, y + 2, 32, '#4b2e24');
+  else if (g.c === 'seq') word(/\d/.test(g.seq[0]) ? '123' : 'abc', x, y + 1, 30, '#4b2e24');
   else at(x, y - 1, .85, 0, () => sprite('key' + g.c, 0, 0, [-30, -40, 60, 90], () => paintKey(g.c)));
 }
 
@@ -1481,11 +1757,24 @@ function wantBubble(x, y, foods, done, nope){  // thought bubble with the food; 
     if (done[i]){ ctx.strokeStyle = '#3fae4d'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(fx - 13, by + 2); ctx.lineTo(fx - 3, by + 13); ctx.lineTo(fx + 16, by - 12); ctx.stroke(); }
   });
 }
+function countBubble(f, x, y){                 // the food, how many, and a dot for each: filled when eaten
+  const w = Math.max(128, 24 + f.total * 17), by = Math.max(52, y);
+  ell(x + 26, by + 46, 6); fs('#fff', OUT, 3); rr(x - w / 2, by - 40, w, 80, 30); fs(f.nope > 0 ? '#ffe1dc' : '#fff', OUT, 3.5);
+  drawFood(f.food, x - 24, by - 10, .72); word(String(f.total), x + 26, by - 9, 42, '#4b2e24');
+  for (let i = 0; i < f.total; i++){ ell(x + (i - (f.total - 1) / 2) * 17, by + 26, 6); fs(i < f.sum ? '#6fd36a' : '#eee9f6', i < f.sum ? '#2c6a35' : '#a79fbd', 2.5); }
+}
+function wordBubble(f, x, y){
+  const w = Math.max(...f.wants.map(q => q.length)) * 19 + 34, h = f.wants.length * 40 + 22, by = Math.max(18 + h / 2, y - (f.wants.length - 1) * 16);
+  ell(x + 26, by + h / 2 + 8, 6); fs('#fff', OUT, 3); rr(x - w / 2, by - h / 2, w, h, 24); fs(f.nope > 0 ? '#ffe1dc' : '#fff', OUT, 3.5);
+  f.wants.forEach((q, i) => word(q, x, by + (i - (f.wants.length - 1) / 2) * 40 + 1, 31, f.ate[i] ? '#9fd39a' : '#4b2e24'));
+}
 function drawFriend(f){
   const done = !wishes(f).length;
   drawAnimal(f, f.happy > 0 || done ? 'happy' : f.nope > 0 ? 'nope' : 'open');
   if (!done){                                 // beside the friend when the space above is taken
     const beside = f.y < 340 || G.friends.some(o => o !== f && Math.abs(o.x - f.x) < 60);
+    if (f.total) return countBubble(f, beside ? f.x - 96 : f.x, beside ? f.y - 104 : f.y - (f.who === 'bunny' ? 200 : 172));
+    if (f.read && !f.told) return wordBubble(f, beside ? f.x - 92 : f.x, beside ? f.y - 104 : f.y - (f.who === 'bunny' ? 200 : 172));
     wantBubble(beside ? f.x - 92 : f.x, beside ? f.y - 104 : f.y - (f.who === 'bunny' ? 200 : 172), f.wants, f.ate, f.nope > 0);
   }
 }
@@ -1618,10 +1907,12 @@ function drawTrail(L){
     const next = !g.doneT && !c.on && end.near.includes(c), s = next ? 1 + .035 * Math.sin(t * 5) + (g.wrongT > 0 ? .08 : 0) : 1;
     if (next){ ell(c.x, c.y, 54, L.scene === 'sky' ? 46 : 54); fill(`rgba(255,255,255,${.28 + .12 * Math.sin(t * 5)})`); }
     at(c.x, c.y, s, 0, () => sprite(`pad:${L.scene}:${c.on}`, 0, 0, [-58, -54, 116, 108], () => paintPad(L.scene, c.on)));
-    if (!c.star && !c.start && !c.on){ ell(c.x, c.y, 13); ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(90,80,150,.75)'; ctx.lineWidth = 4; ctx.stroke(); ctx.setLineDash([]); }   // a stepping place without a star
+    if (!c.star && !c.lab && !c.start && !c.on){ ell(c.x, c.y, 13); ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(90,80,150,.75)'; ctx.lineWidth = 4; ctx.stroke(); ctx.setLineDash([]); }   // a stepping place without a star
   }
   drawTrailArm(g);
-  for (const c of g.cells) if (c.star){
+  for (const c of g.cells) if (c.lab && !c.goal && !c.start) at(c.x, c.y, (c.on ? 1.05 : 1) * (g.wrongT > 0 && g.no === c ? 1 + .08 * Math.sin(t * 40) : 1), 0, () => { ctx.globalAlpha = c.on ? .55 : 1; sprite((c.n ? 'num:' : 'tok:') + c.lab, 0, 0, [-36, -36, 72, 76], () => c.n ? paintCoin(c.n) : paintTok(c.lab)); ctx.globalAlpha = 1; });
+  for (const c of g.cells) if (c.goal) at(c.x, c.y, c.on ? 1.15 : 1, 0, () => { sign('moon', 0, 0, 30, canStep(g, c) || c.on ? '#ffc93c' : '#c9c4dc'); });
+  for (const c of g.cells) if (c.star && !c.ord && !c.goal){
     if (c.on) for (let k = 0; k < 4; k++){ const a = t * 1.6 + k * 1.571; star(c.x + Math.cos(a) * 36, c.y + Math.sin(a) * 36, 5, .35, 4); fill('rgba(255,255,255,.95)'); }
     at(c.x, c.y, c.on ? 1.12 + .06 * Math.sin(t * 6) : 1, 0, () => sprite('star' + c.on, 0, 0, [-34, -34, 68, 68], () => { star(0, 0, 27, .54); fs(c.on ? rg(0, 0, 27, '#fffbd0', '#ffc21a') : '#e9ecf7', c.on ? OUT : '#8a90b5', 4); if (c.on) eyes(0, 1, 7, 'happy', .8); }));
   }
@@ -1751,6 +2042,8 @@ function draw(){
       const peek = tr.stand === 'basket' ? Math.max(0, 44 - TC[tr.type]) : 0;   // small treats sit higher so they show
       drawTreat(tr.type, tr.x, treatBottomOf(tr) - peek, (near ? 1.04 + .02 * Math.sin(t * 12) : 1) * popIn());
       if (near) drawSparkle(c.x, c.y);
+      if (tr.n) at(c.x + 40, c.y + 14, 1, .12, () => { rr(-22, -20, 44, 40, 9); fs('#fffdf6', OUT, 3.5); word(String(tr.n), 0, 2, tr.n > 9 ? 25 : 30, '#4b2e24'); });
+      if (tr.bell) at(c.x + 38, c.y - 34, 1, Math.sin(t * 5) * .14, () => sprite('bell', 0, 0, [-26, -30, 52, 56], paintBell));
     }
     if (tr.stand === 'basket') sprite('basket', tr.x, tr.y, [-84, -14, 168, 74], () => drawBasketFront(0, 0));
   }
@@ -1774,6 +2067,7 @@ function draw(){
   drawKid(KID.x, KID.y);
   drawArm();
   for (const g of G.gates) drawGateBubble(g);
+  drawBoard(); if (L.meter) drawMeter(L);
   if (bubbleT > 0 && !win) drawBubble();
   if ((li === 0 || L.hint) && !win && (!hintDone || held)) drawHint();
   drawGuide();
@@ -1825,10 +2119,10 @@ function openWorld(k){
   lastWorld = k; try { localStorage.setItem('tiptoe-world', k); } catch (e) {}
   $('pickName').textContent = w.name;
   gridEl.innerHTML = '';
-  gridEl.className = 'grid' + (w.list.length <= 10 ? ' few' : '');
+  gridEl.className = 'grid' + (w.list.length <= 10 ? ' few' : w.list.length > 30 ? ' many' : '');
   w.list.forEach((L, i) => {
-    const b = document.createElement('button'), locked = i > P.unlocked;
-    b.className = 'lv' + (locked ? ' locked' : '') + (i === P.unlocked && !P.stars[i] ? ' next' : '');
+    const b = document.createElement('button'), locked = !canPlay(k, i);
+    b.className = 'lv' + (i >= w.hard ? ' hard' : '') + (locked ? ' locked' : '') + (!locked && !P.stars[i] && (i === P.unlocked || i >= w.hard) && !TRY_ALL ? ' next' : '');
     b.setAttribute('aria-label', `${w.word} ${i + 1}${locked ? ', locked' : ''}`);
     b.innerHTML = `<span class="em">${L.emoji}</span><span class="num">${i + 1}</span>` + (P.stars[i] ? '<span class="st">⭐</span>' : '');
     b.addEventListener('click', () => { initAudio(); if (!locked){ sndClick(); start(k, i); } });
@@ -1843,13 +2137,16 @@ function start(mode, i){
   activePtr = null; finger = null; rest = null; downs.clear(); queue = []; pressWaiting = false;
   stuckN = 0; stuckT = 0; guide = null; guideAge = 0; lockedCool = 0; backT = 0;
   const L = cur()[i];
-  G = { treats: L.treats || (L.treat ? [L.treat] : []), things: L.things || [], gates: L.gates || [], friends: L.friends || [], grid: null, best: 0, falls: 0, hitBy: null };
+  G = { treats: L.treats || (L.treat ? [L.treat] : []), things: L.things || [], gates: L.gates || [], friends: L.friends || [], grid: null, best: 0, falls: 0, hitBy: null, presses: 0, wrongs: 0, awakeT: 0, oops: 0 };
+  for (const g of G.gates) if (g.show0 === undefined) g.show0 = g.show; else g.show = g.show0;
+  for (const f of G.friends) f.told = false;
   freshLevel();
   if (L.rows) G.grid = makeGrid(L);
   lvlLabel.textContent = `${WORLDS[mode].icon} ${i + 1}`;
   menuEl.classList.add('hidden'); pickEl.classList.add('hidden'); winovEl.classList.add('hidden'); hudEl.classList.remove('hidden');
   if (sprites.size > 90) sprites.clear();     // keep picture memory small on a long play session
   state = 'play';
+  sayClue();
   runLoop();
 }
 function goMenu(){
@@ -1872,11 +2169,11 @@ $('redoBtn').addEventListener('click', () => { sndClick(); start(MODE, li); });
 $('backBtn').addEventListener('click', () => { sndClick(); goMenu(); });
 $('playBtn').addEventListener('click', () => {     // straight to the next level not done yet
   initAudio(); sndClick();
-  const P = prog[lastWorld], n = WORLDS[lastWorld].list.findIndex((_, i) => i <= P.unlocked && !P.stars[i]);
+  const P = prog[lastWorld], n = WORLDS[lastWorld].list.findIndex((_, i) => canPlay(lastWorld, i) && !P.stars[i]);
   n < 0 ? openWorld(lastWorld) : start(lastWorld, n);
 });
 $('sndBtn').addEventListener('click', function(){
-  muted = !muted; this.textContent = muted ? '🔇' : '🔊'; if (!muted){ initAudio(); sndClick(); }
+  muted = !muted; if (muted && window.speechSynthesis) speechSynthesis.cancel(); this.textContent = muted ? '🔇' : '🔊'; if (!muted){ initAudio(); sndClick(); }
 });
 document.querySelectorAll('#avPick .avbtn').forEach(b => b.addEventListener('click', () => {
   initAudio(); sndClick();

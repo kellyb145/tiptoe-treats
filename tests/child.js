@@ -37,6 +37,12 @@ const CHILD = {
   seesDark: .75,                    // chance he notices a wall far from the light
   misled: .15,                      // how fast the chance grows that he heads the wrong way first, when the real way is a long way round
   givesUp: .2,                      // chance he lets go when a wall stops him; otherwise he looks for another way from there
+  sums: .8,                         // chance he picks numbers that really make the sum
+  spells: [.8, .96],                // chance he knows the next letter: from the picture alone, and when the board shows it
+  reads: .85,                       // chance he can read a word in a bubble
+  looksOut: .85,                    // chance he keeps his hand off a letter, coin or button he does not want on the way
+  figures: .65,                     // chance he sees which button helps; otherwise he tries one
+  bell: .4,                         // chance he guesses that the bell should come last; after it went wrong he knows
   avoids: .75,                      // star path: chance he sees that a pad would leave a star on its own
   straight: .4,                     // star path: chance he just goes straight on
 };
@@ -78,7 +84,8 @@ function seeWay(from, to, near, see, k){
       if (dist(x, y, h.x1 + (h.x2 - h.x1) * k, h.y1 + (h.y2 - h.y1) * k) < 54) c += 8; }
     else { const q = hazCircle(h); if (dist(x, y, q.x, q.y) < q.r + 14) c += 5; } } return c; };
   const C = 20, nx = W / C, ny = H / C, N = nx * ny, D = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), X = i => (i % nx) * C + C / 2, Y = i => Math.floor(i / nx) * C + C / 2;
-  const cost = new Float64Array(N); for (let i = 0; i < N; i++){ cost[i] = bad(X(i), Y(i)) ? Infinity : 1 + track(X(i), Y(i)); for (const o of see.leave || []) if (!held && !o.got && o !== see.goal && dist(X(i), Y(i), o.x, o.y) < PICK_R + 12) cost[i] += 8; }
+  const cost = new Float64Array(N); for (let i = 0; i < N; i++){ cost[i] = bad(X(i), Y(i)) ? Infinity : 1 + track(X(i), Y(i)); for (const o of see.leave || []) if (!held && !o.got && o !== see.goal && dist(X(i), Y(i), o.x, o.y) < PICK_R + 12) cost[i] += 8;
+    for (const q of see.off || []) if (dist(X(i), Y(i), q.x, q.y) < q.r) cost[i] += 14; }
   let s = -1; for (let i = 0; i < N; i++) if (dist(X(i), Y(i), from.x, from.y) < 45 && cost[i] < Infinity && (s < 0 || dist(X(i), Y(i), from.x, from.y) < dist(X(s), Y(s), from.x, from.y))) s = i;
   if (s < 0) return null;
   const heap = [[0, s]]; D[s] = 0; let end = -1;
@@ -96,7 +103,7 @@ function seeWay(from, to, near, see, k){
   if (end < 0) return null;
   const all = [{ x: to.x, y: to.y }]; for (let i = end; i >= 0; i = prev[i]) all.push({ x: X(i), y: Y(i) });
   all.push({ x: from.x, y: from.y }); all.reverse();
-  const free = (a, b) => { const n = Math.ceil(dist(a.x, a.y, b.x, b.y) / 8); for (let q = 1; q < n; q++){ const x = a.x + (b.x - a.x) * q / n, y = a.y + (b.y - a.y) * q / n; if (bad(x, y) || track(x, y) > Math.max(track(a.x, a.y), track(b.x, b.y)) || !held && (see.leave || []).some(o => !o.got && o !== see.goal && dist(x, y, o.x, o.y) < PICK_R + 12)) return false; } return true; };
+  const free = (a, b) => { const n = Math.ceil(dist(a.x, a.y, b.x, b.y) / 8); for (let q = 1; q < n; q++){ const x = a.x + (b.x - a.x) * q / n, y = a.y + (b.y - a.y) * q / n; if (bad(x, y) || track(x, y) > Math.max(track(a.x, a.y), track(b.x, b.y)) || !held && (see.leave || []).some(o => !o.got && o !== see.goal && dist(x, y, o.x, o.y) < PICK_R + 12)) return false; if ((see.off || []).some(o => dist(x, y, o.x, o.y) < o.r && dist(a.x, a.y, o.x, o.y) >= o.r)) return false; } return true; };
   const out = [all[0]]; for (let a = 0; a < all.length - 1;){ let b = Math.min(all.length - 1, a + 60); while (b > a + 1 && !free(all[a], all[b])) b--; out.push(all[b]); a = b; }
   return out;
 }
@@ -121,17 +128,29 @@ function childPlay(k, i, seed){
     if (led){ const w = findRoute(SHOULDER); if (w) goal = w.goal; }
     if (!goal){
       const ideas = [];
-      for (const o of G.treats) if (!o.got){
+      const left = G.treats.filter(o => !o.got), sumTreats = L.sum && R() < CHILD.sums ? any(picks(left, L.sum - total(G.treats.filter(o => o.got)))) : null;
+      for (const o of left){
+        if (sumTreats && !sumTreats.includes(o)) continue;
+        if (o.bell && left.length > 1 && !L.sum && (r.knowsBell || R() < CHILD.bell)) continue;
         const c = treatCenterOf(o), open = reached(o, c, 40), shut = !open && (G.gates.some(g => !g.open) ? 'gate' : L.haz.some(h => h.type === 'pal' && !h.fed) ? 'pal' : null);
         if (open) ideas.push([o, 700 - dist(c.x, c.y, SHOULDER.x, SHOULDER.y) * .5]);
         else if (R() < rushChance(k, i, shut || 'gate')) ideas.push([o, 900, shut]);      // straight for the treat, whatever is in the way
       }
-      for (const o of G.things) if (!o.got){
-        if (o.k === 'item' && !wanted(o) && R() > CHILD.wrongFood) continue;
+      const sumGate = G.gates.find(g => g.c === 'sum' && !g.open), nums = G.things.filter(o => o.k === 'num' && !o.got), coins = sumGate && (R() < CHILD.sums ? any(picks(nums, sumGate.n - total(sumGate.have))) : nums.filter(o => o.n <= sumGate.n - total(sumGate.have)));
+      const word = G.gates.find(g => g.c === 'seq' && !g.open), nextUp = word && word.seq[word.have.length], knows = word && R() < CHILD.spells[word.have.length < word.show ? 1 : 0];
+      for (const o of G.things) if (!o.got && ready(o) && o.k !== 'btn' && o.k !== 'clock'){
+        if (o.k === 'num' && !(coins || []).includes(o)) continue;
+        if (o.k === 'tok' && knows !== (o.v === nextUp)) continue;
+        if (o.k === 'item' && o.n && (R() < CHILD.sums ? !mayFeed(o).length : !wanted(o))) continue;
+        if (o.k === 'item' && !o.n && !wanted(o) && R() > (G.friends.some(f => f.read && !f.told) ? 1 - CHILD.reads : CHILD.wrongFood)) continue;
         const open = reached(o, o, 36);
         if (!open && R() < CHILD.spots) continue;
         if (o.k === 'item' && wanted(o) && !eaters().some(e => wishes(e).includes(o.t) && reached(e, feedSpot(e), feedR(e))) && R() < CHILD.spots) continue;
         ideas.push([o, 640 - dist(o.x, o.y, SHOULDER.x, SHOULDER.y) * .6]);
+      }
+      if (!ideas.some(q => !q[2]) && G.things.some(o => o.k === 'btn' || o.k === 'clock')){           // nothing within reach: a button?
+        const w = R() < CHILD.figures ? findRoute(SHOULDER) : null, all = G.things.filter(o => (o.k === 'btn' || o.k === 'clock') && reached(o, o, 40));
+        const o = w && (w.goal.k === 'btn' || w.goal.k === 'clock') ? w.goal : any(all); if (o) ideas.push([o, 860]);
       }
       const fresh = ideas.filter(([o]) => !((failed.get(o) || 0) > 0 && R() < CHILD.remembers));
       const pick = (fresh.length ? fresh : ideas).map(q => [q, q[1] + 130 * gauss()]).sort((a, b) => b[1] - a[1])[0];
@@ -139,6 +158,8 @@ function childPlay(k, i, seed){
       goal = pick[0][0];
     }
     see.goal = goal; see.leave = led ? G.things.filter(o => o.k === 'item') : [...wrong];      // food he does not want
+    see.off = [...G.things.filter(o => !o.got && o.k !== 'item' && o.k !== 'key' && o.k !== 'gem' && (o.k !== 'tok' && o.k !== 'num' || !partOf(o).open)), ...(L.sum ? G.treats.filter(o => !o.got) : [])]
+      .filter(o => o !== goal && (led || R() < CHILD.looksOut)).map(o => o.k ? { x: o.x, y: o.y, r: PICK_R + 12 } : { ...treatCenterOf(o), r: GRAB_R + 12 });
     const spotOf = o => o.k ? [o, 36] : o.who ? [feedSpot(o), 30] : [treatCenterOf(o), 40];
     [spot, near] = spotOf(goal);
     let way = childWay(SHOULDER, spot, near, see);
@@ -148,13 +169,20 @@ function childPlay(k, i, seed){
     /* does something moving stand in the way right now? */
     const asleep = () => !L.haz.some(h => (h.type === 'dog' || h.type === 'parent') && h._st !== 'safe' && way.some((p, a) => a && nearSeg(h._c, way[a - 1], p) < h._c.r + 14));
     if (!asleep() && R() < (led ? 1 : CHILD.waits + .25)){ for (let n = 0; n < 600 && !asleep(); n++) update(DT); pass(reactTime()); }
+    const wrongs = G.wrongs, presses = G.presses;
     let res = childDrag(way, speed, see, led, r);
     let holding = held;
+    if (arm.mode === 'extend' && goal.k === 'clock' && G.presses > presses){     // quick, before the door shuts
+      pass(reactTime() * .6);
+      const next = [...G.treats.filter(o => !L.sum || !sumT(o)), ...G.things.filter(o => o.k === 'key' || o.k === 'gem' || o.k === 'item' && ready(o))].filter(o => !o.got).map(o => [o, childWay(hand(), ...spotOf(o), see)]).filter(q => q[1]);
+      const p = next.sort((a, b) => wayLen(a[1]) - wayLen(b[1]))[0];
+      if (p){ res = childDrag(p[1], speed * 1.15, { ...see, goal: p[0] }, led, r); holding = held; }
+    }
     if (arm.mode === 'extend' && held){                       // food in the hand: who gets it?
       if (!wanted(held) && R() < CHILD.remembers) wrong.add(held);
       pass(reactTime());
       for (let n = 0; n < 2 && held && arm.mode === 'extend'; n++){
-        const es = eaters().filter(e => wishes(e).length), right = es.filter(e => wishes(e).includes(held.t));
+        const es = eaters().filter(e => wishes(e).length), right = held.n && R() < CHILD.sums ? mayFeed(held) : es.filter(e => wishes(e).includes(held.t));
         const e = right.length ? right[0] : es[0]; if (!e) break;
         if (!right.length) miss.add(e);
         const look = { ...see, miss: new Set([...miss].filter(q => q !== e || !right.length)) };
@@ -162,32 +190,35 @@ function childPlay(k, i, seed){
         w = !w ? [hand(), feedSpot(e)] : led ? w : straightAt(hand(), feedSpot(e), feedR(e) - 6, look, w);
         res = childDrag(w, speed, look, led, r);
       }
-    } else if (arm.mode === 'extend' && count() < before && !G.grid && R() < CHILD.goesOn && !led){   // on to the next without letting go
+    } else if (arm.mode === 'extend' && count() < before && !G.grid && R() < CHILD.goesOn && !led && !G.things.some(o => o.k === 'tok' || o.k === 'num') && !L.sum){   // on to the next without letting go
       const next = [...G.treats, ...G.things].filter(o => !o.got && childWay(hand(), spotOf(o)[0], spotOf(o)[1], see));
       if (next.length){ pass(reactTime()); const o = next[Math.floor(R() * next.length)], was = count(); res = childDrag(childWay(hand(), ...spotOf(o), see), speed, see, led, r);
       }
     }
     function bumped(){ r.bumps++; const h = G.hitBy; if (h){ wary.set(h, (wary.get(h) || 0) + 1); if ((h.type === 'bug' || h.type === 'dog' || h.type === 'parent') && R() < .5) round.add(h); return h.type; } return 'bump'; }
     pass(.1);
-    const got = count() < before || arm.mode === 'grabbed' || arm.mode === 'cheer' || win;
+    const got = count() < before || (G.presses > presses && goal.k === 'btn') || arm.mode === 'grabbed' || arm.mode === 'cheer' || win;
     lift(); if (!win) homeAgain();
     const bump = G.falls > falls; falls = G.falls;          // a bump sends the whole level back, whatever this go had brought
-    if (bump || !got){ flop(bump ? bumped() : res || (holding ? 'food' : 'stuck')); if (!bump) failed.set(goal, (failed.get(goal) || 0) + 1); for (const b of [...miss, 'way']) if (R() < CHILD.remembers) failed.set(b, 1); }
+    if (bump && G.awakeT0) r.knowsBell = true;
+    if (bump || !got || G.wrongs > wrongs){ flop(bump ? bumped() : G.wrongs > wrongs ? 'wrong' : res || (holding ? 'food' : 'stuck')); if (!bump) failed.set(goal, (failed.get(goal) || 0) + 1); for (const b of [...miss, 'way']) if (R() < CHILD.remembers) failed.set(b, 1); }
     else { failed.clear(); }
     if (!win) pass((bump ? .5 : .2) + chooseTime());
   }
   r.win = win; r.secs = t; return r;
 }
+const any = list => list && list.length ? list[Math.floor(R() * list.length)] : null;
+const sumT = () => false;
 const nearSeg = (c, a, b) => { const L2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2 || 1, k = Math.max(0, Math.min(1, ((c.x - a.x) * (b.x - a.x) + (c.y - a.y) * (b.y - a.y)) / L2)); return dist(c.x, c.y, a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k); };
 /* one go with a shaky finger; returns a reason when it ended badly without a bump */
 function childDrag(way, v, see, led, r){
   let p = { ...way[0] }, i = 1, wx = 0, wy = 0, jam = 0, jams = 0, hold = 0, waited = 0; const L = cur()[li], decided = new Map(), past = [];
-  const had = G.things.filter(o => o.got).length, hadHeld = held, late = Math.round(reactTime() / DT);
+  const had = G.things.filter(o => o.got).length, hadHeld = held, hadP = G.presses, hadW = G.wrongs, late = Math.round(reactTime() / DT);
   const send = () => touch(activePtr === null ? 'pointerdown' : 'pointermove', p.x + wx, p.y + wy);
   send();
   for (let n = 0; n < 60 * 25; n++){
     if (win || arm.mode !== 'extend') return null;
-    if (G.things.filter(o => o.got).length > had || held !== hadHeld) return null;            // got it
+    if (G.things.filter(o => o.got).length > had || held !== hadHeld || G.presses > hadP || G.wrongs > hadW) return null;            // got it
     past.push(L.haz.map(h => ({ c: h._c, st: h._st }))); const seen = past[Math.max(0, past.length - 1 - late)];   // he sees the world a moment late
     let stop = false;
     L.haz.forEach((h, q) => {
@@ -229,7 +260,7 @@ function childTrail(i, seed){
   const back = n => { for (const c of g.path.splice(Math.max(1, g.path.length - n))) c.on = false; };
   for (let n = 0; n < 900 && r.tries < 40; n++){
     if (!starsLeft(g)){ r.win = true; break; }
-    const end = g.path[g.path.length - 1], open = end.near.filter(c => !c.on);
+    const end = g.path[g.path.length - 1], open = waysOn(g);
     if (show.length){ const c = show.shift(); if (open.includes(c)){ c.on = true; g.path.push(c); continue; } show = []; }
     const lonely = c => { c.on = true; const l = g.cells.some(q => q.star && !q.on && q !== c && !q.near.some(m => !m.on || m === c)); c.on = false; return l; };
     let opts = open.filter(c => !(bad.get(id()) || []).includes(c)); if (!opts.length && open.length && g.path.length === 1){ bad.clear(); opts = open; }
@@ -237,7 +268,7 @@ function childTrail(i, seed){
     if (!opts.length){
       if (!open.length || true){ if (!open.length) r.tries++; }
       if (!open.length) undo++;
-      if (undo >= 5 && R() < CHILD.follows){                   // the firefly: back to where it still works, then the next pads
+      if (undo >= (cur()[i].hard ? 10 : 5) && R() < CHILD.follows){                   // the firefly: back to where it still works, then the next pads
         r.helped = true; undo = 0; while (!trailSolve(g)) back(1); show = trailSolve(g).slice(0, 4); continue; }
       const n = 1 + Math.floor(R() * Math.min(5, 1 + r.tries)), from = g.path.length; const cut = g.path[Math.max(1, from - n)]; back(n);
       if (cut && R() < CHILD.remembers) bad.set(id(), [...(bad.get(id()) || []), cut]);
