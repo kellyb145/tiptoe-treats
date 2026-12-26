@@ -1,4 +1,4 @@
-/* How many tries does a pretend young child need? See tests/child.js: its numbers are guesses, good for comparing levels only.
+/* How many tries does a pretend child need? See tests/child.js: its numbers are guesses, good for comparing levels only.
    Also fails when the shape is lost: from level 4 on 1.6 to 4.4 tries, at most 4 in 10 need the firefly, and the last
    level of a place is its hardest. Takes about a minute for a, f and s.
    Usage: node tests/child.mjs [levels, e.g. a or a4-10,f or cmafs] [children per level, default 40] [other index.html] [seconds per level, default 12]

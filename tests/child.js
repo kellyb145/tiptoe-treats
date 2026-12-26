@@ -1,4 +1,4 @@
-/* A pretend young child. Path levels are played through the real pointer handlers and the real update(); on the star path
+/* A pretend child. Path levels are played through the real pointer handlers and the real update(); on the star path
    only the choice of pads is played, not the finger. Runs inside the game.
 
    WHAT THIS IS WORTH: it compares levels with each other (is 9 harder than 8?). It does not know how hard a level

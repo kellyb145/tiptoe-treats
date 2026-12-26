@@ -89,6 +89,9 @@ const tests = {
   'a treat with a bell wakes everyone, a bump lets them sleep again': `
     room({ treats: [tr('cookie', 400, 230, 'shelf', { bell: true }), tr('donut', 880, 230, 'shelf')], haz: [guard('rusty', 640, 3, 2, 0, 110)] }); start('t', 0); wait(.1); const a = treatCenterOf(G.treats[0]); beginStretch(); arm.pts.push({ x: a.x, y: a.y }); tryGrab(); check(G.awakeT > 0, 'no bell'); wait(2); check(hazState(WORLDS.t.list[0].haz[0]) === 'active', 'still asleep');
     doFail(WORLDS.t.list[0].haz[0]); wait(1.6); check(!G.awakeT && hazState(WORLDS.t.list[0].haz[0]) === 'safe', 'still awake');`,
+  'a tap on a friend with a word reads it out': `
+    room({ friends: [reads('cat', 870, 615, 'fish')], things: [{ k: 'item', t: 'fish', x: 400, y: 300 }] }); start('t', 0); let said = ''; const V = window.speechSynthesis, U = globalThis.SpeechSynthesisUtterance;
+    globalThis.SpeechSynthesisUtterance = function(x){ this.text = x; }; window.speechSynthesis = { cancel(){}, getVoices: () => [], speak: u => { said = u.text; } }; muted = false; down(1, 800, 480); up(1); window.speechSynthesis = V; globalThis.SpeechSynthesisUtterance = U; check(said === 'fish', 'said ' + said);`,
   'the hard levels start open, and the old progress does not change': `
     prog.a = { unlocked: 3, stars: { 0: 3, 1: 2 } }; for (const k of 'cmafs'){ const h = WORLDS[k].hard; check(h > 0 && WORLDS[k].list.length === h + 20, k + ' has no 20 hard levels'); check(canPlay(k, h) && !canPlay(k, h + 1), k + ' opens wrongly'); check(WORLDS[k].list.every((l, i) => !!l.hard === i >= h), k + ' marks'); }
     check(canPlay('a', 3) && !canPlay('a', 4), 'old levels opened'); prog.a.stars[30] = 3; check(canPlay('a', 31), 'the second hard level stays shut');`,
